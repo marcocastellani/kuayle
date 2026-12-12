@@ -36,6 +36,7 @@ I ticket sono file nella cartella `issues/`. Scegliere in ordine numerico il pri
 - [Quali dati identificano un progetto cliente o interno?](issues/02-anagrafica.md) — Le commesse condividono clienti e offerte. I progetti interni e quelli da classificare restano distinti. Si conserva lo storico di incarichi, rinvii e riaperture.
 - [Quando si fissa la stima iniziale e come si gestiscono le revisioni?](issues/03-stime.md) — Le stime delle card sono facoltative e le modifiche restano in cronologia. Il PM può rivedere il budget operativo conservando il confronto con quello iniziale e gli accordi commerciali.
 - [Come si registrano e correggono le ore dalla card e dal foglio ore personale?](issues/04-consuntivi.md) — La card mostra ore e note dei collaboratori. Il foglio personale è riservato al titolare e ai gestori. La chiusura mensile è manuale e la riapertura può riguardare una singola persona.
+- [Quale costo orario si applica al lavoro svolto?](issues/05-costo.md) — Si applicano il ruolo e il costo orario vigenti alla data del lavoro. Un permesso dedicato regola le rettifiche. Con costi incompleti il margine è indeterminabile.
 
 ## Not yet specified
 

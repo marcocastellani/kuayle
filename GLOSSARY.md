@@ -153,3 +153,12 @@ Azione esplicita con cui una persona autorizzata termina la consuntivazione ordi
 
 **Riapertura selettiva del registro ore**
 Riattivazione della consuntivazione per un singolo collaboratore in un mese chiuso. La chiusura resta valida per gli altri collaboratori.
+
+**Ruolo professionale**
+Qualifica che determina il costo orario del lavoro, distinta dal ruolo di accesso al workspace. In ciascun workspace il collaboratore ricopre un solo ruolo professionale alla volta, comune a tutti i progetti.
+
+**Costo orario per ruolo**
+Costo di un’ora di lavoro attribuito a un **ruolo professionale** e condiviso dai collaboratori che ricoprono quel ruolo nello stesso periodo.
+
+**Costo parziale**
+Somma dei costi noti quando per una parte delle ore lavorate manca il ruolo professionale o il costo orario applicabile alla data del lavoro.
