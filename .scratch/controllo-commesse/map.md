@@ -32,7 +32,7 @@ I ticket sono file nella cartella `issues/`. Scegliere in ordine numerico il pri
 
 ## Decisions so far
 
-<!-- Le decisioni risolte si indicizzano qui. Il dettaglio resta nel ticket. -->
+- [Come si determina il ricavo a corpo e a consumo?](issues/01-modello-commerciale.md) — A corpo vale il prezzo concordato, a consumo le ore riconosciute e i bonus alle tariffe di competenza. Il margine è indipendente dalle segnalazioni al backoffice.
 
 ## Not yet specified
 
