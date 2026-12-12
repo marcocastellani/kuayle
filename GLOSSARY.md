@@ -34,14 +34,38 @@ Indicazione riservata ai progetti preesistenti per cui mancano le informazioni n
 **Progetto interno**
 Progetto destinato ad attività interne, privo di un cliente a cui fatturare il lavoro.
 
+**Budget iniziale del progetto**
+Stima in ore fissata al primo passaggio del progetto in lavorazione, indipendente dalla somma delle stime delle card. Resta il riferimento storico anche dopo revisioni o riaperture.
+
+**Budget operativo aggiornato**
+Budget in ore del progetto dopo le revisioni del responsabile di progetto. Una revisione operativa lascia invariati gli accordi commerciali.
+
+**Disponibilità da pianificare**
+Differenza tra il **budget operativo aggiornato** e la somma delle stime proprie aggiornate delle card del progetto, ciascuna contata una sola volta. Un valore negativo indica che le attività pianificate superano il budget operativo.
+
 **Stima propria**
 Ore previste per il lavoro svolto direttamente su una card, escluse le attività delle sue discendenti.
+
+**Bug**
+Card contrassegnata con l’etichetta Bug del workspace per segnalare un difetto da diagnosticare o correggere.
+
+**Stima dopo la diagnosi**
+Stima formulata dopo aver indagato la causa di un bug. Resta distinta dalla stima iniziale della card anche quando è la prima stima disponibile.
 
 **Consuntivo proprio**
 Somma delle ore di lavoro registrate dai membri direttamente su una card.
 
 **Consolidato di una card**
 Totale che comprende la card e tutte le sue discendenti, ciascuna contata una sola volta. Si calcola separatamente per le **stime proprie** e per i **consuntivi propri**.
+
+**Stima iniziale della card**
+Stima presente al primo passaggio in lavorazione o alla prima registrazione di ore, se precedente. Se in quel momento manca, rimane assente anche quando viene inserita una stima successiva.
+
+**Stima aggiornata della card**
+Ultima stima delle ore totali necessarie per il lavoro della card, comprese le ore già lavorate.
+
+**Residuo sulla stima aggiornata**
+Differenza tra la stima aggiornata e le ore consuntivate sullo stesso insieme di attività.
 
 **Residuo sulla stima iniziale**
 Differenza fra le ore stimate inizialmente e quelle consuntivate sullo stesso insieme di attività. Un valore negativo indica uno sforamento.
