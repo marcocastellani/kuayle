@@ -4,14 +4,32 @@ Termini per il controllo delle ore, del margine e delle richieste di fatturazion
 
 ## Language
 
+**Cliente**
+Organizzazione che accetta una o più offerte. Nel workspace le sue commesse condividono la stessa anagrafica anche quando coinvolgono divisioni o team diversi.
+
+**Divisione del cliente**
+Area organizzativa del cliente interessata dal lavoro di una **commessa cliente**.
+
+**Responsabile di progetto** (PM)
+Persona interna che segue la pianificazione, l’avanzamento, i consuntivi, la stima a finire e i costi del progetto. Nelle commesse a consumo gestisce anche le **ore bonus**.
+
+**Responsabile commerciale** (Account)
+Persona interna che segue il rapporto commerciale con il cliente, l’offerta, le variazioni economiche e le condizioni di fatturazione.
+
+**Referente del cliente**
+Interlocutore presso il cliente per le attività di una **commessa cliente**. Per ciascuna commessa si può indicare un referente principale e affiancargli altri referenti.
+
 **Offerta accettata**
-Accordo commerciale accettato dal cliente da cui derivano una o più **commesse cliente**.
+Accordo commerciale con un **cliente**, identificato da un codice e dalla data di accettazione. Una o più **commesse cliente** condividono la stessa offerta e i relativi documenti.
 
 **Commessa cliente**
 Progetto che nasce da una sola **offerta accettata**, per tutto o parte del lavoro previsto, e segue un unico modello commerciale, **a corpo** o **a consumo**. Il suo perimetro commerciale in Kuayle termina con la **segnalazione al backoffice**.
 
 **Variazione commerciale**
 Modifica approvata dal cliente che aggiorna il valore economico o il budget in ore di una **commessa cliente** esistente, mantenendo il riferimento all’offerta iniziale.
+
+**Da classificare**
+Indicazione riservata ai progetti preesistenti per cui mancano le informazioni necessarie per distinguere una **commessa cliente** da un **progetto interno**.
 
 **Progetto interno**
 Progetto destinato ad attività interne, privo di un cliente a cui fatturare il lavoro.
@@ -87,3 +105,15 @@ Valore delle **ore in attesa di riconoscimento** alla tariffa applicabile. Resta
 
 **Fatturato**
 Importo per cui è avvenuta la **segnalazione al backoffice**. L’emissione della fattura avviene fuori da Kuayle.
+
+**Date contrattuali**
+Date di inizio e fine della commessa concordate con il cliente.
+
+**Date pianificate**
+Date in cui il responsabile di progetto prevede di iniziare e terminare i lavori.
+
+**Date effettive**
+Date in cui il progetto entra in lavorazione e viene completato.
+
+**Riapertura**
+Ritorno in lavorazione di un progetto completato. Conserva l’inizio effettivo originario e lo storico delle chiusure precedenti.

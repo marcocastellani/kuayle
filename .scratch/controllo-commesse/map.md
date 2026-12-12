@@ -33,6 +33,7 @@ I ticket sono file nella cartella `issues/`. Scegliere in ordine numerico il pri
 ## Decisions so far
 
 - [Come si determina il ricavo a corpo e a consumo?](issues/01-modello-commerciale.md) — A corpo vale il prezzo concordato, a consumo le ore riconosciute e i bonus alle tariffe di competenza. Il margine è indipendente dalle segnalazioni al backoffice.
+- [Quali dati identificano un progetto cliente o interno?](issues/02-anagrafica.md) — Le commesse condividono clienti e offerte. I progetti interni e quelli da classificare restano distinti. Si conserva lo storico di incarichi, rinvii e riaperture.
 
 ## Not yet specified
 
