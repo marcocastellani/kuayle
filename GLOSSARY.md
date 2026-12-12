@@ -56,7 +56,7 @@ Stima formulata dopo aver indagato la causa di un bug. Resta distinta dalla stim
 Somma delle ore di lavoro registrate dai membri direttamente su una card.
 
 **Consolidato di una card**
-Totale che comprende la card e tutte le sue discendenti, ciascuna contata una sola volta. Si calcola separatamente per le **stime proprie** e per i **consuntivi propri**.
+Totale che comprende la card e tutte le sue discendenti, ciascuna contata una sola volta, anche quando appartengono a progetti diversi. Si calcola separatamente per le **stime proprie** e per i **consuntivi propri**.
 
 **Stima iniziale della card**
 Stima presente al primo passaggio in lavorazione o alla prima registrazione di ore, se precedente. Se in quel momento manca, rimane assente anche quando viene inserita una stima successiva.
@@ -162,3 +162,6 @@ Costo di un’ora di lavoro attribuito a un **ruolo professionale** e condiviso 
 
 **Costo parziale**
 Somma dei costi noti quando per una parte delle ore lavorate manca il ruolo professionale o il costo orario applicabile alla data del lavoro.
+
+**Ore non attribuite**
+Ore consuntivate che non sono ancora assegnate a una commessa cliente o a un progetto interno. Concorrono al costo aziendale anche prima dell’attribuzione.
