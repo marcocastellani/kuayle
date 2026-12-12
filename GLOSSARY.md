@@ -139,6 +139,9 @@ Valore delle ore lavorate riconosciute dal cliente e delle **ore bonus**, ciascu
 **Ricavo potenziale in attesa di riconoscimento**
 Valore delle **ore in attesa di riconoscimento** alla tariffa applicabile. Resta escluso dal margine consuntivo.
 
+**Stato commerciale**
+Indicazione sintetica dell’avanzamento della fatturazione di una commessa cliente, indipendente dallo stato operativo. Dà priorità alle anomalie e alle richieste da inviare o ancora da confermare.
+
 **In attesa di conferma**
 Stato della milestone dopo l’invio della richiesta al backoffice e fino alla conferma manuale della fatturazione.
 
