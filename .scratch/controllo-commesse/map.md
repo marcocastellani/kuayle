@@ -11,7 +11,7 @@ Arrivare a una specifica condivisa per controllare ore, costi e margine delle co
 Il perimetro concordato comprende i seguenti risultati verificabili.
 
 - Ogni membro autorizzato può leggere sulla card la stima iniziale in ore, il consuntivo e il residuo. Per una card padre può confrontare i dati propri con il consolidato dell’intero sottoalbero.
-- Card e foglio ore settimanale personale aggiornano lo stesso registro. Rettificare una registrazione in una vista deve aggiornare l’altra senza duplicare le ore.
+- Card e foglio ore personale, nelle viste settimanale e mensile, aggiornano lo stesso registro. Rettificare una registrazione in una vista deve aggiornare l’altra senza duplicare le ore.
 - Il progetto identifica un cliente oppure è interno. Ha una stima distinta dal totale delle card. Occorre definire quali date e informazioni sul responsabile siano obbligatorie. Le dashboard consentono di riconciliare il dettaglio con i totali.
 - I ruoli abilitati possono confrontare valore dell’offerta, costo del lavoro e margine in euro e in percentuale, compresa la previsione aggiornata a completamento. La visibilità delle ore non implica l’accesso agli importi.
 - La card collegata a una milestone, quando completata, la rende da fatturare. Una persona autorizzata avvia esplicitamente l’invio email da Kuayle. Per ogni milestone occorre poter verificare data, autore ed esito del tentativo e riconoscere lo stato del progetto anche in caso di fatturazione parziale.
@@ -35,6 +35,7 @@ I ticket sono file nella cartella `issues/`. Scegliere in ordine numerico il pri
 - [Come si determina il ricavo a corpo e a consumo?](issues/01-modello-commerciale.md) — A corpo vale il prezzo concordato, a consumo le ore riconosciute e i bonus alle tariffe di competenza. Il margine è indipendente dalle segnalazioni al backoffice.
 - [Quali dati identificano un progetto cliente o interno?](issues/02-anagrafica.md) — Le commesse condividono clienti e offerte. I progetti interni e quelli da classificare restano distinti. Si conserva lo storico di incarichi, rinvii e riaperture.
 - [Quando si fissa la stima iniziale e come si gestiscono le revisioni?](issues/03-stime.md) — Le stime delle card sono facoltative e le modifiche restano in cronologia. Il PM può rivedere il budget operativo conservando il confronto con quello iniziale e gli accordi commerciali.
+- [Come si registrano e correggono le ore dalla card e dal foglio ore personale?](issues/04-consuntivi.md) — La card mostra ore e note dei collaboratori. Il foglio personale è riservato al titolare e ai gestori. La chiusura mensile è manuale e la riapertura può riguardare una singola persona.
 
 ## Not yet specified
 

@@ -13,6 +13,6 @@ Oggi anche un ospite può avere accesso agli indicatori generali. Come impedire 
 
 ## Prerequisiti
 
-- [Come si registrano e correggono le ore dalla card e dal foglio settimanale?](04-consuntivi.md)
+- [Come si registrano e correggono le ore dalla card e dal foglio ore personale?](04-consuntivi.md)
 - [Quale costo orario si applica al lavoro svolto?](05-costo.md)
 - [Quando si considera inviata l’email al backoffice?](09-segnalazione.md)

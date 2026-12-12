@@ -14,4 +14,4 @@ Una figlia passa da A a B dopo 8 h di lavoro. Decidere a chi spettano la stima, 
 ## Prerequisiti
 
 - [Quando si fissa la stima iniziale e come si gestiscono le revisioni?](03-stime.md)
-- [Come si registrano e correggono le ore dalla card e dal foglio settimanale?](04-consuntivi.md)
+- [Come si registrano e correggono le ore dalla card e dal foglio ore personale?](04-consuntivi.md)

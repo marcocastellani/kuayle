@@ -103,8 +103,11 @@ Ore che il cliente accetta di pagare anche se il lavoro corrispondente non è st
 **Data di competenza delle ore bonus**
 Giorno a cui si riferiscono le **ore bonus** e che determina la **tariffa di vendita** applicabile. Può precedere la data di assegnazione.
 
+**Registrazione di lavoro**
+Singola sessione di una persona su una card in un giorno, con durata e nota facoltativa. Più sessioni possono riferirsi alla stessa persona, card e giornata.
+
 **Registro ore**
-Insieme delle registrazioni di lavoro per persona, card e giorno. La card e il foglio settimanale personale mostrano e modificano le stesse registrazioni.
+Insieme delle registrazioni di lavoro per persona, card e giorno. La card e il foglio ore personale, nelle viste settimanale e mensile, mostrano e modificano le stesse registrazioni.
 
 **Stima a finire**
 Ore di lavoro che il team prevede siano ancora necessarie per completare l’attività. Può superare il **residuo sulla stima iniziale**.
@@ -141,3 +144,12 @@ Date in cui il progetto entra in lavorazione e viene completato.
 
 **Riapertura**
 Ritorno in lavorazione di un progetto completato. Conserva l’inizio effettivo originario e lo storico delle chiusure precedenti.
+
+**Conferma personale del mese**
+Dichiarazione del collaboratore di aver completato il proprio foglio mensile. Una successiva modifica delle ore del mese riporta il foglio in compilazione.
+
+**Chiusura mensile del registro ore**
+Azione esplicita con cui una persona autorizzata termina la consuntivazione ordinaria di un mese per tutto il workspace.
+
+**Riapertura selettiva del registro ore**
+Riattivazione della consuntivazione per un singolo collaboratore in un mese chiuso. La chiusura resta valida per gli altri collaboratori.
