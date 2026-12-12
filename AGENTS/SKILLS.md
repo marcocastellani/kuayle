@@ -16,3 +16,25 @@ Add focused skills here when a repeatable project workflow warrants them. Keep
 frontmatter `name` equal to the directory name and `description` a plain, nonempty
 single-line scalar describing when to use the skill. Prefer links to existing
 code and tooling over copied manuals or additional agent-specific rule files.
+
+## Matt Pocock engineering skills
+
+Use the engineering skills installed under `.agents/skills/` alongside the
+Kuayle skills above. Read the relevant `SKILL.md` before starting that workflow.
+Use each skill for the work described in its frontmatter. Respect
+`disable-model-invocation` for skills that require explicit invocation.
+
+| Task | Skill |
+| --- | --- |
+| Clarify requirements, model the domain, or prototype | `grill-with-docs`, `domain-modeling`, or `prototype` |
+| Turn decisions into a specification or tickets | `to-spec`, `to-tickets` |
+| Triage issues when requested | `triage` |
+| Research a question or diagnose a bug | `research` or `diagnosing-bugs` |
+| Implement a behavior change or regression fix | `tdd` |
+| Review code or assess architecture | `code-review`, `codebase-design`, or `improve-codebase-architecture` |
+| Draft a pull request description | `pr` |
+
+If a required skill is missing from this checkout, load it from the workspace
+installation of [mattpocock/skills](https://github.com/mattpocock/skills).
+`setup-matt-pocock-skills` is the one-time setup workflow. Run it again when
+switching trackers or rebuilding the configuration.

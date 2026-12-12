@@ -6,9 +6,9 @@ optional internal `voice/` transcription service (Python).
 
 ## Start with the relevant context
 
-- Read [AGENTS/SKILLS.md](AGENTS/SKILLS.md), then only the skill(s) for the task.
-  These are repository instructions; open their `SKILL.md` directly if your agent
-  does not discover this directory automatically. No global installation is needed.
+- Read [AGENTS/SKILLS.md](AGENTS/SKILLS.md), then load and follow the skills
+  required for the task. Open their `SKILL.md` files directly when the agent
+  does not discover them automatically.
 - Use [AGENTS/TOOLS.md](AGENTS/TOOLS.md) for reusable tools and verified command
   sources. Search narrowly with `rg`; do not load the entire codebase or every skill.
 - Inspect the affected implementation and tests, state acceptance criteria, and
@@ -41,3 +41,24 @@ optional internal `voice/` transcription service (Python).
   update the indexes when adding/removing tools or skills. Validate with
   `node AGENTS/TOOLS/check-harness.mjs` and review the instructions against the
   changed workflow. Never turn task-specific merge permission into a project rule.
+
+## Agent skills
+
+**Use the applicable Matt Pocock engineering skills on every task.** Follow the
+[skill index](AGENTS/SKILLS.md#matt-pocock-engineering-skills) to select them,
+and apply the applicable Kuayle rules above.
+
+### Issue tracker
+
+Issues and specs use GitHub Issues on `marcocastellani/kuayle`.
+See [Issue tracker](docs/agents/issue-tracker.md).
+
+### Triage labels
+
+Use the five default triage labels on the fork.
+See [Triage labels](docs/agents/triage-labels.md).
+
+### Domain docs
+
+Kuayle uses a single domain glossary at the root and ADRs in `docs/adr/`.
+See [Domain docs](docs/agents/domain.md).
