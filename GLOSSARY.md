@@ -82,6 +82,9 @@ Ore del budget commerciale ancora disponibili per il cliente. Le **ore bonus** r
 **Milestone di fatturazione**
 Traguardo di una **commessa cliente** collegato a una card. Il completamento della card rende la milestone da fatturare.
 
+**Periodo di competenza della milestone**
+Intervallo che individua le ore riconosciute e i bonus di una **commessa a consumo** da includere nella richiesta di fatturazione, al netto delle quote già segnalate.
+
 **Segnalazione al backoffice**
 Email che una persona autorizzata invia da Kuayle al backoffice commerciale per richiedere la fatturazione di una milestone raggiunta. L’emissione della fattura avviene fuori da Kuayle.
 

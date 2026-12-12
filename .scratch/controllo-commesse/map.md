@@ -39,6 +39,7 @@ I ticket sono file nella cartella `issues/`. Scegliere in ordine numerico il pri
 - [Quale costo orario si applica al lavoro svolto?](issues/05-costo.md) — Si applicano il ruolo e il costo orario vigenti alla data del lavoro. Un permesso dedicato regola le rettifiche. Con costi incompleti il margine è indeterminabile.
 - [A quale progetto si attribuiscono le ore di un sottoalbero?](issues/06-consolidamento.md) — La gerarchia determina i consolidati visibili. Ogni quota di lavoro si conta una sola volta nella commessa di competenza, anche quando una card usa più pacchetti ore.
 - [Come si aggiornano la previsione a finire e il margine?](issues/07-previsione.md) — La previsione somma consuntivi, ore a finire delle card e lavoro ancora da pianificare indicato dal PM. Il margine previsto si confronta con quello iniziale, segnalando le previsioni parziali o non determinabili.
+- [Che cosa rende una milestone da fatturare?](issues/08-milestone.md) — Il completamento della card attiva le milestone collegate. A corpo si pianificano quote, a consumo si valorizzano ore riconosciute e bonus del periodo ancora da segnalare. L’invio resta manuale.
 
 ## Not yet specified
 
