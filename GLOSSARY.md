@@ -110,7 +110,13 @@ Singola sessione di una persona su una card in un giorno, con durata e nota faco
 Insieme delle registrazioni di lavoro per persona, card e giorno. La card e il foglio ore personale, nelle viste settimanale e mensile, mostrano e modificano le stesse registrazioni.
 
 **Stima a finire**
-Ore di lavoro che il team prevede siano ancora necessarie per completare l’attività. Può superare il **residuo sulla stima iniziale**.
+Ore di lavoro ancora necessarie per completare un’attività. Per una card aperta e stimata corrispondono al residuo sulla stima aggiornata, con un minimo di zero.
+
+**Stima del lavoro ancora da pianificare**
+Ore che il responsabile di progetto prevede per attività future non ancora comprese nelle stime delle card. È facoltativa e distinta dalla **disponibilità da pianificare**.
+
+**Stima a finire consolidata**
+Somma delle ore a finire calcolate sul lavoro proprio di ciascuna card del sottoalbero, compreso il padre. Gli sforamenti di una card non riducono le ore ancora necessarie sulle altre.
 
 **Previsione a completamento**
 Proiezione del risultato finale che combina quanto già consuntivato con la **stima a finire**. Consente di anticipare lo scostamento dal budget e di aggiornare il margine previsto.
@@ -165,3 +171,9 @@ Somma dei costi noti quando per una parte delle ore lavorate manca il ruolo prof
 
 **Ore non attribuite**
 Ore consuntivate che non sono ancora assegnate a una commessa cliente o a un progetto interno. Concorrono al costo aziendale anche prima dell’attribuzione.
+
+**Costo orario previsionale standard**
+Valore orario usato per il lavoro ancora da pianificare, le card senza assegnatari e le ore future degli assegnatari privi di costo noto. Il valore predefinito del workspace può essere personalizzato per progetto.
+
+**Ricavo previsto a completamento**
+Ricavo complessivo atteso al termine della commessa. A corpo coincide con il prezzo concordato aggiornato dalle variazioni approvate. A consumo comprende il ricavo riconosciuto e la quota incerta per ore in attesa e lavoro futuro, entro l’eventuale massimale.
