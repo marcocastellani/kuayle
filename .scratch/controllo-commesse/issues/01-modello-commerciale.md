@@ -74,7 +74,7 @@ Se il 1° luglio la tariffa passa da 100 a 120 €/h, 10 h bonus assegnate in ag
 
 ### Ricavo e avanzamento della fatturazione
 
-Il fatturato misura gli importi già segnalati al backoffice. La segnalazione non modifica il ricavo usato per il margine. Il solo valore dell’offerta o delle ore lavorate non permette di dedurre quanto sia già stato segnalato.
+Il fatturato comprende solo gli importi con conferma manuale di fatturazione. Gli importi segnalati ancora in attesa di conferma sono separati e già esclusi dalle somme da segnalare. Il ricavo usato per il margine resta indipendente da entrambi i passaggi. Il solo valore dell’offerta o delle ore lavorate non permette di dedurre quanto sia già stato segnalato.
 
 Con 100 h previste, 90 h lavorate di cui 80 riconosciute e 10 in attesa, senza bonus e con costo esemplificativo di 60 €/h, il costo è 5.400 € in entrambi i casi.
 

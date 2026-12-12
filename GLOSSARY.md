@@ -23,7 +23,7 @@ Interlocutore presso il cliente per le attività di una **commessa cliente**. Pe
 Accordo commerciale con un **cliente**, identificato da un codice e dalla data di accettazione. Una o più **commesse cliente** condividono la stessa offerta e i relativi documenti.
 
 **Commessa cliente**
-Progetto che nasce da una sola **offerta accettata**, per tutto o parte del lavoro previsto, e segue un unico modello commerciale, **a corpo** o **a consumo**. Il suo perimetro commerciale in Kuayle termina con la **segnalazione al backoffice**.
+Progetto che nasce da una sola **offerta accettata**, per tutto o parte del lavoro previsto, e segue un unico modello commerciale, **a corpo** o **a consumo**. Il suo perimetro commerciale in Kuayle comprende la **segnalazione al backoffice** e la conferma manuale della fatturazione.
 
 **Variazione commerciale**
 Modifica approvata dal cliente che aggiorna il valore economico o il budget in ore di una **commessa cliente** esistente, mantenendo il riferimento all’offerta iniziale.
@@ -139,8 +139,11 @@ Valore delle ore lavorate riconosciute dal cliente e delle **ore bonus**, ciascu
 **Ricavo potenziale in attesa di riconoscimento**
 Valore delle **ore in attesa di riconoscimento** alla tariffa applicabile. Resta escluso dal margine consuntivo.
 
+**In attesa di conferma**
+Stato della milestone dopo l’invio della richiesta al backoffice e fino alla conferma manuale della fatturazione.
+
 **Fatturato**
-Importo per cui è avvenuta la **segnalazione al backoffice**. L’emissione della fattura avviene fuori da Kuayle.
+Stato della milestone per cui è stata confermata manualmente l’avvenuta fatturazione. L’emissione della fattura avviene fuori da Kuayle.
 
 **Date contrattuali**
 Date di inizio e fine della commessa concordate con il cliente.

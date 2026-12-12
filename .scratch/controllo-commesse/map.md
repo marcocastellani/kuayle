@@ -4,7 +4,7 @@ Label: wayfinder:map
 
 ## Destination
 
-Arrivare a una specifica condivisa per controllare ore, costi e margine delle commesse Kuayle a corpo e a consumo, dall’offerta accettata alla richiesta di fatturazione al backoffice commerciale. Comprendere anche il controllo delle ore e dei costi dei progetti interni.
+Arrivare a una specifica condivisa per controllare ore, costi e margine delle commesse Kuayle a corpo e a consumo, dall’offerta accettata alla conferma manuale della fatturazione dopo la richiesta al backoffice commerciale. Comprendere anche il controllo delle ore e dei costi dei progetti interni.
 
 ## Notes
 
@@ -22,7 +22,7 @@ Su un progetto con 500 h di budget e 380 h lavorate restano 120 h. Se il team pr
 
 Un padre con 10 h proprie, una figlia con 20 h e una nipote con 5 h totalizza 35 h. Se vengono registrate rispettivamente 4, 22 e 1 h, il padre mostra 6 h residue proprie e 8 h residue consolidate. La figlia ha sforato di 2 h sul lavoro proprio. Se il progetto contiene solo queste tre card e ha una stima iniziale di 50 h, il residuo di progetto è 23 h. I due residui rispondono a domande diverse.
 
-Con due milestone, dopo la segnalazione della prima la seconda deve poter diventare da fatturare anche se il progetto è ancora in corso. Nel lessico richiesto, «Fatturato» indica l’avvenuta segnalazione al backoffice. L’emissione è esterna.
+Con due milestone, dopo la segnalazione della prima la seconda deve poter diventare da fatturare anche se il progetto è ancora in corso. Dopo l’invio la prima milestone è «In attesa di conferma». Solo la conferma manuale della fatturazione la porta a «Fatturato». L’emissione è esterna.
 
 **Contesto per le prossime sessioni**
 
@@ -40,6 +40,7 @@ I ticket sono file nella cartella `issues/`. Scegliere in ordine numerico il pri
 - [A quale progetto si attribuiscono le ore di un sottoalbero?](issues/06-consolidamento.md) — La gerarchia determina i consolidati visibili. Ogni quota di lavoro si conta una sola volta nella commessa di competenza, anche quando una card usa più pacchetti ore.
 - [Come si aggiornano la previsione a finire e il margine?](issues/07-previsione.md) — La previsione somma consuntivi, ore a finire delle card e lavoro ancora da pianificare indicato dal PM. Il margine previsto si confronta con quello iniziale, segnalando le previsioni parziali o non determinabili.
 - [Che cosa rende una milestone da fatturare?](issues/08-milestone.md) — Il completamento della card attiva le milestone collegate. A corpo si pianificano quote, a consumo si valorizzano ore riconosciute e bonus del periodo ancora da segnalare. L’invio resta manuale.
+- [Quando si considera inviata l’email al backoffice?](issues/09-segnalazione.md) — L’accettazione del messaggio da parte del server porta la milestone in attesa di conferma. Solo la conferma manuale con data di fatturazione la rende fatturata.
 
 ## Not yet specified
 
