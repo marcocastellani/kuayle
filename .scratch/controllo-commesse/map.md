@@ -1,0 +1,47 @@
+# Controllo delle commesse, ore e fatturazione
+
+Label: wayfinder:map
+
+## Destination
+
+Arrivare a una specifica condivisa per controllare ore, costi e margine delle commesse Kuayle a corpo e a consumo, dall’offerta accettata alla richiesta di fatturazione al backoffice commerciale. Comprendere anche il controllo delle ore e dei costi dei progetti interni.
+
+## Notes
+
+Il perimetro concordato comprende i seguenti risultati verificabili.
+
+- Ogni membro autorizzato può leggere sulla card la stima iniziale in ore, il consuntivo e il residuo. Per una card padre può confrontare i dati propri con il consolidato dell’intero sottoalbero.
+- Card e foglio ore settimanale personale aggiornano lo stesso registro. Rettificare una registrazione in una vista deve aggiornare l’altra senza duplicare le ore.
+- Il progetto identifica un cliente oppure è interno. Ha una stima distinta dal totale delle card. Occorre definire quali date e informazioni sul responsabile siano obbligatorie. Le dashboard consentono di riconciliare il dettaglio con i totali.
+- I ruoli abilitati possono confrontare valore dell’offerta, costo del lavoro e margine in euro e in percentuale, compresa la previsione aggiornata a completamento. La visibilità delle ore non implica l’accesso agli importi.
+- La card collegata a una milestone, quando completata, la rende da fatturare. Una persona autorizzata avvia esplicitamente l’invio email da Kuayle. Per ogni milestone occorre poter verificare data, autore ed esito del tentativo e riconoscere lo stato del progetto anche in caso di fatturazione parziale.
+
+**Controlli sui numeri**
+
+Su un progetto con 500 h di budget e 380 h lavorate restano 120 h. Se il team prevede altre 160 h per terminare, il totale previsto sale a 540 h. Lo scostamento atteso è di 40 h oltre il budget.
+
+Un padre con 10 h proprie, una figlia con 20 h e una nipote con 5 h totalizza 35 h. Se vengono registrate rispettivamente 4, 22 e 1 h, il padre mostra 6 h residue proprie e 8 h residue consolidate. La figlia ha sforato di 2 h sul lavoro proprio. Se il progetto contiene solo queste tre card e ha una stima iniziale di 50 h, il residuo di progetto è 23 h. I due residui rispondono a domande diverse.
+
+Con due milestone, dopo la segnalazione della prima la seconda deve poter diventare da fatturare anche se il progetto è ancora in corso. Nel lessico richiesto, «Fatturato» indica l’avvenuta segnalazione al backoffice. L’emissione è esterna.
+
+**Contesto per le prossime sessioni**
+
+Partire da [glossario](../../GLOSSARY.md), [istruzioni di progetto](../../AGENTS.md) e indice [AGENTS/SKILLS](../../AGENTS/SKILLS.md). Usare Wayfinder e, per le decisioni di dominio, grilling e domain-modeling. Per le verifiche di interfaccia usare prototype. Tenere conto delle regole di accesso del workspace e dei team privati anche nei totali.
+
+I ticket sono file nella cartella `issues/`. Scegliere in ordine numerico il primo aperto, non assegnato e con tutti i prerequisiti risolti. Riservarlo con `Status: claimed` prima di iniziare. Registrare la risposta in `## Answer`, impostare `Status: resolved` e aggiungere qui il collegamento per titolo con una sintesi. Una decisione per sessione.
+
+## Decisions so far
+
+<!-- Le decisioni risolte si indicizzano qui. Il dettaglio resta nel ticket. -->
+
+## Not yet specified
+
+- Come trattare i dati storici durante l’introduzione delle nuove regole. Dipenderà da quali informazioni saranno obbligatorie e da quando saranno disponibili stime, tariffe e consuntivi attendibili.
+- Quali casi di riconciliazione con il backoffice emergeranno dalle regole per i consuntivi rettificati dopo una segnalazione e dalle prove di invio disponibili.
+- Quali avvisi e soglie servono ai responsabili una volta definiti gli indicatori e la loro frequenza di aggiornamento.
+
+## Out of scope
+
+- Preparazione, negoziazione e approvazione dell’offerta prima dell’accettazione.
+- Emissione fiscale, registrazione contabile, incasso e riconciliazione delle fatture.
+- Implementazione del software durante la mappatura delle decisioni.
