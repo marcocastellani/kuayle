@@ -37,6 +37,16 @@ test('an accepted offer supplies distinct fixed and hourly projects', async ({ p
 			}
 			return json(offers);
 		}
+		if (path === base + '/commercial/offers/offer/documents/offer') {
+			return route.fulfill({
+				body: 'Fictional PDF',
+				headers: {
+					'Content-Disposition': "attachment; filename*=UTF-8''Offerta%20societ%C3%A0.pdf",
+					'Content-Type': 'application/octet-stream'
+				}
+			});
+		}
+
 		const project = projects.find(({ id }) => path === base + '/commercial/projects/' + id);
 		if (project) {
 			if (req.method() === 'POST') {
@@ -66,12 +76,15 @@ test('an accepted offer supplies distinct fixed and hourly projects', async ({ p
 	await page.getByLabel('Offer code').fill('OF-12');
 	await page.getByLabel('Accepted on').fill('2026-06-01');
 	await page.getByRole('button', { name: 'Add accepted offer' }).click();
+	const downloaded = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Offer document', exact: true }).click();
+	expect((await downloaded).suggestedFilename()).toBe('Offerta società.pdf');
 	for (const [project, model, amount] of [
 		['Delivery', 'Fixed price', '15000'],
 		['Support', 'Hourly', '100']
 	]) {
 		await choose('Project', project);
-		await choose('Accepted offer', 'OF-12');
+		await choose('Accepted offer', 'OF-12 · Acme');
 		await choose('Commercial model', model);
 		await page.getByLabel('Price or hourly rate (€)').fill(amount);
 		await page.getByRole('button', { name: 'Link agreement' }).click();

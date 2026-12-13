@@ -17,6 +17,7 @@
 		linkAgreement,
 		listOffers,
 		recordChange,
+		type ChangeInput,
 		type CommercialAccess,
 		type Offer,
 		type Terms
@@ -29,6 +30,8 @@
 	let projectAccess = $state<CommercialAccess>();
 	let clients = $state<Client[]>([]);
 	let offers = $state<Offer[]>([]);
+	let projectOffers = $state<Offer[]>([]);
+	let pendingChange: { payload: string; id: string } | undefined;
 	let projects = $state<Project[]>([]);
 	let divisions = $state<Division[]>([]);
 	let contacts = $state<Contact[]>([]);
@@ -36,6 +39,10 @@
 	let offerId = $state('');
 	let documentOfferId = $state('');
 	let projectId = $state('');
+	let projectCustomer = $state('');
+	let projectCode = $state('');
+	let projectAccepted = $state('');
+	let projectPO = $state('');
 	let terms = $state<Terms>();
 	let loading = $state(true);
 	let projectLoading = $state(false);
@@ -59,7 +66,12 @@
 	let newRate = $state('');
 	let effectiveOn = $state('');
 
-	const chosenOffer = $derived(offers.find((offer) => offer.id === offerId));
+	const chosenOffer = $derived(projectOffers.find((offer) => offer.id === offerId));
+	const visibleClient = $derived(offerId === 'new' ? projectCustomer : chosenOffer?.client_id);
+	function offerLabel(offer: Offer) {
+		const name = clients.find((client) => client.id === offer.client_id)?.name;
+		return name ? `${offer.code} · ${name}` : `${offer.code} · ${offer.accepted_on}`;
+	}
 	const contactOptions = $derived(
 		contacts.map((contact) => ({
 			value: contact.id,
@@ -96,12 +108,19 @@
 		let current = true;
 		terms = undefined;
 		projectAccess = undefined;
+		projectOffers = [];
+		offerId = '';
 		projectLoading = !!selected;
 		if (selected) {
 			void commercialAccess(slug, selected)
 				.then(async (capabilities) => {
 					if (!current) return;
 					projectAccess = capabilities;
+					if (capabilities.offers_write && capabilities.rates_write) {
+						const available = await listOffers(slug, selected);
+						if (!current) return;
+						projectOffers = available;
+					}
 					if (capabilities.rates_read) {
 						const result = await getTerms(slug, selected);
 						if (current) terms = result;
@@ -120,7 +139,7 @@
 	});
 
 	$effect(() => {
-		const client = chosenOffer?.client_id;
+		const client = visibleClient;
 		let current = true;
 		divisions = [];
 		contacts = [];
@@ -182,7 +201,16 @@
 		const project = projectId;
 		void save(async () => {
 			await linkAgreement(slug, project, {
-				offer_id: offerId,
+				...(offerId === 'new'
+					? {
+							new_offer: {
+								client_id: projectCustomer,
+								code: projectCode,
+								accepted_on: projectAccepted,
+								purchase_order: projectPO
+							}
+						}
+					: { offer_id: offerId }),
 				model,
 				amount_cents: cents(amount),
 				budget_minutes: budget ?? null,
@@ -197,21 +225,29 @@
 	function saveChange() {
 		const project = projectId;
 		void save(async () => {
-			await recordChange(slug, project, {
+			const change: ChangeInput = {
 				approved_on: approvedOn,
 				reference,
 				description,
 				amount_delta_cents: terms?.model === 'fixed' && amountDelta ? cents(amountDelta) : 0,
 				minutes_delta: minutesDelta ?? 0,
 				...(terms?.model === 'hourly' && newRate ? { rate_cents: cents(newRate), effective_on: effectiveOn } : {})
-			});
-			terms = await getTerms(slug, project);
+			};
+			const payload = JSON.stringify([project, change]);
+			if (pendingChange?.payload !== payload) pendingChange = { payload, id: crypto.randomUUID() };
+			await recordChange(slug, project, { ...change, request_id: pendingChange.id });
+			pendingChange = undefined;
 			reference = '';
 			description = '';
 			amountDelta = '';
 			minutesDelta = undefined;
 			newRate = '';
 			effectiveOn = '';
+			try {
+				terms = await getTerms(slug, project);
+			} catch {
+				error = m['commercial.load_error']();
+			}
 		});
 	}
 </script>
@@ -275,7 +311,7 @@
 					<SelectField
 						id="document-offer"
 						bind:value={documentOfferId}
-						options={offers.map((offer) => ({ value: offer.id, label: offer.code }))}
+						options={offers.map((offer) => ({ value: offer.id, label: offerLabel(offer) }))}
 					/>
 					{#if documentOfferId}
 						{#key documentOfferId}<OfferDocuments
@@ -329,7 +365,7 @@
 						</div>
 					</dl>
 					{#if projectAccess?.offers_read}
-						<OfferDocuments {slug} offerId={terms.offer_id} {projectId} />
+						<OfferDocuments {slug} offerId={terms.offer_id} {projectId} writable={projectAccess.offers_write} />
 					{/if}
 					{#if terms.changes.length}
 						<h4 class="font-medium">{m['commercial.history']()}</h4>
@@ -416,7 +452,7 @@
 						<Button type="submit" class="justify-self-start" disabled={pending}>{m['commercial.add_change']()}</Button>
 					</form>
 				{/if}
-			{:else if projectId && projectAccess?.rates_write && projectAccess.offers_write && offers.length}
+			{:else if projectId && projectAccess?.rates_write && projectAccess.offers_write && (projectOffers.length || clients.some((client) => client.active))}
 				<form
 					class="mt-5 grid gap-3 sm:grid-cols-2"
 					onsubmit={(e) => {
@@ -428,7 +464,12 @@
 						<label for="agreement-offer">{m['commercial.accepted_offer']()}</label><SelectField
 							id="agreement-offer"
 							bind:value={offerId}
-							options={offers.map((offer) => ({ value: offer.id, label: offer.code }))}
+							options={[
+								...projectOffers.map((offer) => ({ value: offer.id, label: offerLabel(offer) })),
+								...(clients.some((client) => client.active)
+									? [{ value: 'new', label: m['commercial.add_offer']() }]
+									: [])
+							]}
 						/>
 					</div>
 					<div class="grid gap-1">
@@ -458,6 +499,44 @@
 							bind:value={budget}
 						/>
 					</div>
+					{#if offerId === 'new'}
+						<fieldset class="grid gap-3 sm:col-span-2 sm:grid-cols-2">
+							<legend class="pb-2">{m['commercial.add_offer']()}</legend>
+							<div class="grid gap-1">
+								<label for="project-customer">{m['commercial.customer']()}</label>
+								<SelectField
+									id="project-customer"
+									bind:value={projectCustomer}
+									options={clients
+										.filter((client) => client.active)
+										.map((client) => ({ value: client.id, label: client.name }))}
+								/>
+							</div>
+							<div class="grid gap-1">
+								<label for="project-code">{m['commercial.code']()}</label><Input
+									id="project-code"
+									bind:value={projectCode}
+									required
+									maxlength={200}
+								/>
+							</div>
+							<div class="grid gap-1">
+								<label for="project-accepted">{m['commercial.accepted']()}</label><Input
+									id="project-accepted"
+									type="date"
+									bind:value={projectAccepted}
+									required
+								/>
+							</div>
+							<div class="grid gap-1">
+								<label for="project-po">{m['commercial.po']()}</label><Input
+									id="project-po"
+									bind:value={projectPO}
+									maxlength={200}
+								/>
+							</div>
+						</fieldset>
+					{/if}
 					{#if divisions.length}
 						<div class="grid gap-1">
 							<label for="agreement-division">{m['commercial.division']()}</label><SelectField
@@ -495,8 +574,10 @@
 							{/each}
 						</fieldset>
 					{/if}
-					<Button type="submit" class="justify-self-start" disabled={pending || !offerId}
-						>{m['commercial.link']()}</Button
+					<Button
+						type="submit"
+						class="justify-self-start"
+						disabled={pending || !offerId || (offerId === 'new' && !projectCustomer)}>{m['commercial.link']()}</Button
 					>
 				</form>
 			{:else if projectId}

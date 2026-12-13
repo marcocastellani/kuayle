@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
@@ -117,6 +119,15 @@ func TestCommercialClientsHTTP(t *testing.T) {
 		projectPath := func(id uuid.UUID) string {
 			return "/api/workspaces/" + ws.String() + "/commercial/projects/" + id.String()
 		}
+		delegated := uuid.New()
+		db.MustExec(`INSERT INTO projects(id,workspace_id,name) VALUES ($1,$2,'Delegated')`, delegated, ws)
+		require.NoError(t, workspaces.SetManagementProfile(ctx, ws, domain.ManagementGrant{UserID: member, Profile: "account", ProjectID: &delegated}, true))
+		scopedOffer := `{"model":"fixed","amount_cents":45000,"new_offer":{"client_id":"` + client.ID.String() + `","code":"OF-ACCOUNT","accepted_on":"2026-06-01"}}`
+		request(member, "POST", projectPath(delegated), scopedOffer, 201)
+		require.Contains(t, request(member, "GET", offers+"?project_id="+delegated.String(), "", 200), "OF-ACCOUNT")
+		request(member, "GET", offers, "", 403)
+		request(member, "POST", projectPath(fixed), scopedOffer, 403)
+		request(owner, "PUT", offers+"/"+offer.ID.String()+"/documents/order", "Not yet scoped", 404)
 		for _, x := range []struct {
 			id     uuid.UUID
 			model  string
@@ -127,7 +138,9 @@ func TestCommercialClientsHTTP(t *testing.T) {
 			require.Contains(t, created, contact.ID.String())
 			require.Contains(t, created, `"model":"`+x.model+`"`)
 		}
-		request(owner, "POST", projectPath(fixed)+"/changes", `{"approved_on":"2026-06-15","reference":"OF-12B","description":"Extra work","amount_delta_cents":200000,"minutes_delta":900}`, 201)
+		change := `{"request_id":"` + uuid.NewString() + `","approved_on":"2026-06-15","reference":"OF-12B","description":"Extra work","amount_delta_cents":200000,"minutes_delta":900}`
+		request(owner, "POST", projectPath(fixed)+"/changes", change, 201)
+		request(owner, "POST", projectPath(fixed)+"/changes", change, 201)
 		got := request(owner, "GET", projectPath(fixed), "", 200)
 		require.Contains(t, got, `"amount_cents":1000000`)
 		require.Contains(t, got, `"current_amount_cents":1200000`)
@@ -139,12 +152,76 @@ func TestCommercialClientsHTTP(t *testing.T) {
 		request(owner, "PUT", documentPath, document, 204)
 		require.Equal(t, document, request(owner, "GET", documentPath, "", 200))
 		request(member, "GET", documentPath, "", 403)
+		require.NoError(t, workspaces.SetManagementProfile(ctx, ws, domain.ManagementGrant{UserID: member, Profile: "pm", ProjectID: &fixed}, true))
+		request(member, "GET", documentPath+"?project_id="+fixed.String(), "", 404)
 		require.NoError(t, workspaces.SetManagementProfile(ctx, ws, domain.ManagementGrant{UserID: member, Profile: "commercial"}, true))
 		require.Equal(t, document, request(member, "GET", documentPath, "", 200))
-		db.MustExec(`DELETE FROM team_members WHERE team_id=$1 AND user_id=$2`, hiddenTeam, member)
+		// Hold the document row to park the authorized upload after its checks.
+		// The membership deletion must wait for that write, then prevent retries.
+		blocker, err := db.BeginTxx(t.Context(), nil)
+		require.NoError(t, err)
+		defer blocker.Rollback()
+		_, err = blocker.Exec(`SELECT kind FROM commercial_documents WHERE workspace_id=$1 AND offer_id=$2 AND kind='order' FOR UPDATE`, ws, offer.ID)
+		require.NoError(t, err)
+		uploadDone := make(chan error, 1)
+		go func() {
+			var body bytes.Buffer
+			form := multipart.NewWriter(&body)
+			part, err := form.CreateFormFile("file", "order.pdf")
+			if err != nil {
+				uploadDone <- err
+				return
+			}
+			if _, err = io.WriteString(part, document); err != nil {
+				uploadDone <- err
+				return
+			}
+			if err = form.Close(); err != nil {
+				uploadDone <- err
+				return
+			}
+			token, err := jwtpkg.GenerateAccessToken(member, secret)
+			if err != nil {
+				uploadDone <- err
+				return
+			}
+			req, err := http.NewRequestWithContext(t.Context(), "PUT", server.URL+documentPath, &body)
+			if err != nil {
+				uploadDone <- err
+				return
+			}
+			req.AddCookie(&http.Cookie{Name: "access_token", Value: token})
+			req.Header.Set("Content-Type", form.FormDataContentType())
+			res, err := server.Client().Do(req)
+			if err == nil {
+				res.Body.Close()
+				if res.StatusCode != 204 {
+					err = fmt.Errorf("document status %d", res.StatusCode)
+				}
+			}
+			uploadDone <- err
+		}()
+		waitForBlocked := func(prefix string) bool {
+			var blocked bool
+			err := db.Get(&blocked, `SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND query LIKE $1 AND wait_event_type='Lock')`, prefix+"%")
+			return err == nil && blocked
+		}
+		require.Eventually(t, func() bool { return waitForBlocked("INSERT INTO commercial_documents") }, 5*time.Second, 10*time.Millisecond)
+		revoked := make(chan error, 1)
+		go func() {
+			_, err := db.ExecContext(t.Context(), `DELETE FROM team_members WHERE team_id=$1 AND user_id=$2`, hiddenTeam, member)
+			revoked <- err
+		}()
+		require.Eventually(t, func() bool { return waitForBlocked("DELETE FROM team_members") }, 5*time.Second, 10*time.Millisecond)
+		require.NoError(t, blocker.Commit())
+		require.NoError(t, <-uploadDone)
+		require.NoError(t, <-revoked)
 		request(member, "GET", projectPath(hourly), "", 404)
 		request(member, "GET", documentPath, "", 404)
 		request(member, "PUT", documentPath, document, 404)
+		require.Equal(t, document, request(owner, "GET", documentPath, "", 200))
+		db.MustExec(`DELETE FROM projects WHERE workspace_id=$1 AND id=$2`, ws, hourly)
+		request(member, "GET", documentPath, "", 404)
 		require.Equal(t, document, request(owner, "GET", documentPath, "", 200))
 
 	}

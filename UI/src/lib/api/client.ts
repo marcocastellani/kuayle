@@ -100,7 +100,13 @@ class ApiClient {
 		const res = await this.fetchResponse(path);
 		if (!res.ok) throw await res.json().catch(() => ({ error: { code: 'UNKNOWN', message: res.statusText } }));
 		const disposition = res.headers.get('Content-Disposition');
-		const filename = disposition?.match(/filename="?([^";]+)"?/i)?.[1] ?? null;
+		const encoded = disposition?.match(/filename\*=UTF-8'[^']*'([^;]+)/i)?.[1];
+		const quoted = disposition?.match(/filename="((?:[^"\\]|\\.)*)"/i)?.[1];
+		const plain = disposition?.match(/filename=([^;"\s]+)/i)?.[1];
+		let filename = quoted?.replace(/\\(.)/g, '$1') ?? plain ?? null;
+		if (encoded) {
+			try { filename = decodeURIComponent(encoded.trim()); } catch { /* Keep the fallback. */ }
+		}
 		return { blob: await res.blob(), filename };
 	}
 

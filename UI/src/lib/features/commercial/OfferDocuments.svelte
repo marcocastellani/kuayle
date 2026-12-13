@@ -44,7 +44,7 @@
 		busy = true;
 		message = '';
 		try {
-			await uploadDocument(slug, offerId, kind, file);
+			await uploadDocument(slug, offerId, kind, file, projectId);
 			form.reset();
 			failed = false;
 			message = m['commercial.document_saved']();
@@ -64,7 +64,13 @@
 			<Button type="button" variant="outline" disabled={busy} onclick={() => download(kind)}>{title}</Button>
 			{#if writable}
 				<form class="flex min-w-0 flex-wrap items-center gap-2" onsubmit={(e) => upload(e, kind)}>
-					<Input class="max-w-56" type="file" name="file" aria-label={title} required />
+					<Input
+						class="max-w-56"
+						type="file"
+						name="file"
+						aria-label={`${m['commercial.upload']()} · ${title}`}
+						required
+					/>
 					<Button type="submit" variant="outline" disabled={busy}>{m['commercial.upload']()}</Button>
 				</form>
 			{/if}

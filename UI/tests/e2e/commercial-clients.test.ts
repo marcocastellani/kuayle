@@ -46,3 +46,26 @@ for (const width of [390, 1280]) {
 		await expect(page.getByText('Archived', { exact: true })).toBeVisible();
 	});
 }
+
+test('a read-only member sees clients without write controls', async ({ page }) => {
+	const base = '/api/workspaces/studio';
+	const workspace = { id: 'studio', slug: 'studio', name: 'Studio', current_user_role: 'member' };
+	await page.routeWebSocket('**/ws', () => {});
+	await page.route('**/api/**', (route) => {
+		const path = new URL(route.request().url()).pathname;
+		if (path === '/api/auth/me')
+			return route.fulfill({ json: { id: 'member', name: 'Member', email: 'member@example.test' } });
+		if (path === '/api/workspaces') return route.fulfill({ json: [workspace] });
+		if (path === base) return route.fulfill({ json: workspace });
+		if (path === base + '/commercial/access')
+			return route.fulfill({ json: { clients_read: true, clients_write: false } });
+		if (path === base + '/clients') return route.fulfill({ json: [{ id: 'one', name: 'Acme', active: true }] });
+		if (path === '/api/notifications') return route.fulfill({ json: { notifications: [], unread_count: 0 } });
+		if (path === '/api/config' || path === '/api/preferences') return route.fulfill({ json: {} });
+		return route.fulfill({ json: [] });
+	});
+	await page.goto('/studio/settings/clients');
+	await expect(page.getByText('Acme', { exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Add client' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Archive Acme' })).toHaveCount(0);
+});

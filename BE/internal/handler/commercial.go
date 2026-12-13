@@ -31,7 +31,7 @@ func commercialError(c *echo.Context, err error) error {
 		return response.NotFound(c, "Commercial resource")
 	case errors.Is(err, service.ErrInvalidCommercial), errors.Is(err, repository.ErrCommercialTerms):
 		return response.Error(c, 400, "BAD_REQUEST", err.Error())
-	case errors.As(err, &pg) && pg.Code == "23505":
+	case errors.Is(err, repository.ErrCommercialReplay), errors.As(err, &pg) && pg.Code == "23505":
 		return response.Error(c, 409, "CONFLICT", "Commercial record already exists")
 	default:
 		return roleError(c, err)
@@ -47,7 +47,11 @@ func commercialResponse(c *echo.Context, status int, data any, err error) error 
 }
 
 func (h *CommercialHandler) ListOffers(c *echo.Context) error {
-	offers, err := h.service.ListOffers(c.Request().Context(), middleware.GetWorkspace(c).ID)
+	scope, err := commercialProjectScope(c)
+	if err != nil {
+		return commercialError(c, err)
+	}
+	offers, err := h.service.ListOffers(c.Request().Context(), middleware.GetWorkspace(c).ID, scope)
 	return commercialResponse(c, http.StatusOK, offers, err)
 }
 func (h *CommercialHandler) CreateOffer(c *echo.Context) error {
@@ -63,11 +67,14 @@ func (h *CommercialHandler) CreateAgreement(c *echo.Context) error {
 	if err != nil || project == uuid.Nil {
 		return commercialError(c, sql.ErrNoRows)
 	}
-	var agreement domain.CommercialAgreement
-	if c.Bind(&agreement) != nil {
+	var input struct {
+		domain.CommercialAgreement
+		NewOffer *domain.CommercialOffer `json:"new_offer"`
+	}
+	if c.Bind(&input) != nil {
 		return commercialError(c, service.ErrInvalidCommercial)
 	}
-	err = h.service.CreateAgreement(c.Request().Context(), middleware.GetWorkspace(c).ID, project, agreement)
+	agreement, err := h.service.CreateAgreement(c.Request().Context(), middleware.GetWorkspace(c).ID, project, input.CommercialAgreement, input.NewOffer)
 	return commercialResponse(c, http.StatusCreated, agreement, err)
 }
 func (h *CommercialHandler) GetTerms(c *echo.Context) error {
@@ -130,7 +137,11 @@ func (h *CommercialHandler) PutDocument(c *echo.Context) error {
 		return commercialError(c, service.ErrInvalidCommercial)
 	}
 	doc := domain.CommercialDocument{Filename: name, Body: contents}
-	if err = h.service.PutDocument(c.Request().Context(), middleware.GetWorkspace(c).ID, offer, kind, doc); err != nil {
+	scope, err := commercialProjectScope(c)
+	if err != nil {
+		return commercialError(c, err)
+	}
+	if err = h.service.PutDocument(c.Request().Context(), middleware.GetWorkspace(c).ID, offer, scope, kind, doc); err != nil {
 		return commercialError(c, err)
 	}
 	return c.NoContent(http.StatusNoContent)
@@ -142,12 +153,9 @@ func (h *CommercialHandler) GetDocument(c *echo.Context) error {
 	if err != nil {
 		return commercialError(c, err)
 	}
-	var scope uuid.UUID
-	if raw := c.QueryParam("project_id"); raw != "" {
-		scope, err = uuid.Parse(raw)
-		if err != nil || scope == uuid.Nil {
-			return commercialError(c, sql.ErrNoRows)
-		}
+	scope, err := commercialProjectScope(c)
+	if err != nil {
+		return commercialError(c, err)
 	}
 	doc, err := h.service.GetDocument(c.Request().Context(), middleware.GetWorkspace(c).ID, offer, scope, kind)
 	if err != nil {
@@ -169,4 +177,16 @@ func (h *CommercialHandler) Access(c *echo.Context) error {
 	}
 	access, err := h.service.CommercialAccess(c.Request().Context(), middleware.GetWorkspace(c).ID, project)
 	return commercialResponse(c, http.StatusOK, access, err)
+}
+
+func commercialProjectScope(c *echo.Context) (uuid.UUID, error) {
+	raw := c.QueryParam("project_id")
+	if raw == "" {
+		return uuid.Nil, nil
+	}
+	scope, err := uuid.Parse(raw)
+	if err != nil || scope == uuid.Nil {
+		return uuid.Nil, sql.ErrNoRows
+	}
+	return scope, nil
 }

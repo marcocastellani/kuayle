@@ -19,15 +19,16 @@ type CommercialAgreement struct {
 	OtherContactIDs  []uuid.UUID `json:"other_contact_ids" db:"-"`
 }
 type CommercialChange struct {
-	ApprovedOn       string    `json:"approved_on" db:"approved_on"`
-	Reference        string    `json:"reference" db:"reference"`
-	Description      string    `json:"description" db:"description"`
-	AmountDeltaCents int64     `json:"amount_delta_cents" db:"amount_delta_cents"`
-	MinutesDelta     int64     `json:"minutes_delta" db:"minutes_delta"`
-	RateCents        *int64    `json:"rate_cents" db:"rate_cents"`
-	EffectiveOn      *string   `json:"effective_on" db:"effective_on"`
-	ActorID          uuid.UUID `json:"actor_id" db:"actor_id"`
-	RecordedAt       string    `json:"recorded_at" db:"recorded_at"`
+	RequestID        *uuid.UUID `json:"request_id,omitempty" db:"request_id"`
+	ApprovedOn       string     `json:"approved_on" db:"approved_on"`
+	Reference        string     `json:"reference" db:"reference"`
+	Description      string     `json:"description" db:"description"`
+	AmountDeltaCents int64      `json:"amount_delta_cents" db:"amount_delta_cents"`
+	MinutesDelta     int64      `json:"minutes_delta" db:"minutes_delta"`
+	RateCents        *int64     `json:"rate_cents" db:"rate_cents"`
+	EffectiveOn      *string    `json:"effective_on" db:"effective_on"`
+	ActorID          uuid.UUID  `json:"actor_id" db:"actor_id"`
+	RecordedAt       string     `json:"recorded_at" db:"recorded_at"`
 }
 type CommercialTerms struct {
 	CommercialAgreement

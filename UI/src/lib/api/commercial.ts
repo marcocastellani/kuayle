@@ -21,6 +21,7 @@ export interface Agreement {
 	other_contact_ids: string[];
 }
 export interface ChangeInput {
+	request_id?: string;
 	approved_on: string;
 	reference: string;
 	description: string;
@@ -40,11 +41,15 @@ export type DocumentKind = 'offer' | 'order';
 const root = (slug: string) => `/api/workspaces/${slug}/commercial`;
 export const commercialAccess = (slug: string, project = '') =>
 	api.get<CommercialAccess>(`${root(slug)}/access${project ? `?project_id=${encodeURIComponent(project)}` : ''}`);
-export const listOffers = (slug: string) => api.get<Offer[]>(`${root(slug)}/offers`);
+export const listOffers = (slug: string, project = '') =>
+	api.get<Offer[]>(`${root(slug)}/offers${project ? `?project_id=${encodeURIComponent(project)}` : ''}`);
 export const addOffer = (slug: string, data: Omit<Offer, 'id'>) => api.post<Offer>(`${root(slug)}/offers`, data);
 export const getTerms = (slug: string, project: string) => api.get<Terms>(`${root(slug)}/projects/${project}`);
-export const linkAgreement = (slug: string, project: string, data: Agreement) =>
-	api.post<Agreement>(`${root(slug)}/projects/${project}`, data);
+export const linkAgreement = (
+	slug: string,
+	project: string,
+	data: Omit<Agreement, 'offer_id'> & { offer_id?: string; new_offer?: Omit<Offer, 'id'> }
+) => api.post<Agreement>(`${root(slug)}/projects/${project}`, data);
 export const recordChange = (slug: string, project: string, data: ChangeInput) =>
 	api.post<ChangeInput>(`${root(slug)}/projects/${project}/changes`, data);
 
@@ -52,8 +57,8 @@ export function documentPath(slug: string, offer: string, kind: DocumentKind, pr
 	return `${root(slug)}/offers/${offer}/documents/${kind}${project ? `?project_id=${encodeURIComponent(project)}` : ''}`;
 }
 
-export function uploadDocument(slug: string, offer: string, kind: DocumentKind, file: File) {
+export function uploadDocument(slug: string, offer: string, kind: DocumentKind, file: File, project = '') {
 	const form = new FormData();
 	form.set('file', file);
-	return api.fetch<void>(documentPath(slug, offer, kind), { method: 'PUT', body: form });
+	return api.fetch<void>(documentPath(slug, offer, kind, project), { method: 'PUT', body: form });
 }
