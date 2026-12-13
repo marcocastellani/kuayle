@@ -4677,5 +4677,14 @@
 	"clients.role": "职务",
 	"clients.email": "电子邮件",
 	"clients.phone": "电话号码",
-	"commercial.document_link_first": "上传文件前，请在项目协议中将报价关联到对应项目。"
+	"commercial.document_link_first": "上传文件前，请在项目协议中将报价关联到对应项目。",
+	"commercial.select_project": "选择项目以查看或设置协议。",
+	"commercial.no_projects": "创建项目以设置商业协议。",
+	"commercial.optional_details": "选填信息",
+	"commercial.new_offer": "新的已接受报价",
+	"commercial.agreed_price": "约定价格（欧元）",
+	"commercial.hourly_rate": "小时费率（欧元）",
+	"commercial.choose_project": "选择项目",
+	"commercial.choose_offer": "选择报价",
+	"commercial.choose_customer": "选择客户"
 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { SettingsPageHeader, SettingsSection } from '$lib/components/settings';
 	import SelectField from '$lib/components/shared/SelectField.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -23,6 +23,8 @@
 		type Terms
 	} from '$lib/api/commercial';
 	import OfferDocuments from './OfferDocuments.svelte';
+	import * as Collapsible from '$lib/components/ui/collapsible';
+	import { ChevronDown } from '@lucide/svelte';
 
 	let { slug }: { slug: string } = $props();
 
@@ -48,6 +50,8 @@
 	let projectLoading = $state(false);
 	let error = $state('');
 	let pending = $state(false);
+	let changeOpen = $state(false);
+	let agreementHeading = $state<HTMLHeadingElement>();
 
 	let code = $state('');
 	let acceptedOn = $state('');
@@ -66,6 +70,7 @@
 	let newRate = $state('');
 	let effectiveOn = $state('');
 
+	const activeClients = $derived(clients.filter((client) => client.active));
 	const chosenOffer = $derived(projectOffers.find((offer) => offer.id === offerId));
 	const visibleClient = $derived(offerId === 'new' ? projectCustomer : chosenOffer?.client_id);
 	function offerLabel(offer: Offer) {
@@ -110,6 +115,14 @@
 		projectAccess = undefined;
 		projectOffers = [];
 		offerId = '';
+		changeOpen = false;
+		model = 'fixed';
+		amount = '';
+		budget = undefined;
+		projectCustomer = '';
+		projectCode = '';
+		projectAccepted = '';
+		projectPO = '';
 		projectLoading = !!selected;
 		if (selected) {
 			void commercialAccess(slug, selected)
@@ -120,6 +133,8 @@
 						const available = await listOffers(slug, selected);
 						if (!current) return;
 						projectOffers = available;
+						if (!available.length && activeClients.length) offerId = 'new';
+						if (activeClients.length === 1) projectCustomer = activeClients[0].id;
 					}
 					if (capabilities.rates_read) {
 						const result = await getTerms(slug, selected);
@@ -219,6 +234,11 @@
 				other_contact_ids: otherContactIds.filter((id) => id !== primaryContactId)
 			});
 			terms = await getTerms(slug, project);
+			if (access?.offers_read && !offers.some((offer) => offer.id === terms?.offer.id)) {
+				offers = [terms.offer, ...offers];
+			}
+			await tick();
+			agreementHeading?.focus();
 		});
 	}
 
@@ -257,82 +277,13 @@
 	{#if error}<p role="alert" class="text-sm text-destructive">{error}</p>{/if}
 	{#if loading}<p role="status">{m['common.loading']()}</p>{/if}
 
-	{#if access?.offers_read}
-		<SettingsSection title={m['commercial.offers']()}>
-			{#if access.offers_write && clients.some((client) => client.active)}
-				<form
-					class="grid gap-3 sm:grid-cols-2"
-					onsubmit={(e) => {
-						e.preventDefault();
-						saveOffer();
-					}}
-				>
-					<div class="grid gap-1">
-						<label for="offer-customer">{m['commercial.customer']()}</label>
-						<SelectField
-							id="offer-customer"
-							bind:value={clientId}
-							options={clients
-								.filter((client) => client.active)
-								.map((client) => ({ value: client.id, label: client.name }))}
-						/>
-					</div>
-					<div class="grid gap-1">
-						<label for="offer-code">{m['commercial.code']()}</label><Input
-							id="offer-code"
-							bind:value={code}
-							required
-							maxlength={200}
-						/>
-					</div>
-					<div class="grid gap-1">
-						<label for="offer-accepted">{m['commercial.accepted']()}</label><Input
-							id="offer-accepted"
-							type="date"
-							bind:value={acceptedOn}
-							required
-						/>
-					</div>
-					<div class="grid gap-1">
-						<label for="offer-po">{m['commercial.po']()}</label><Input
-							id="offer-po"
-							bind:value={purchaseOrder}
-							maxlength={200}
-						/>
-					</div>
-					<Button type="submit" class="justify-self-start" disabled={pending || !clientId}
-						>{m['commercial.add_offer']()}</Button
-					>
-				</form>
-			{/if}
-			{#if offers.length}
-				<div class="mt-4 grid gap-2">
-					<label for="document-offer">{m['commercial.document_offer']()}</label>
-					<SelectField
-						id="document-offer"
-						bind:value={documentOfferId}
-						options={offers.map((offer) => ({ value: offer.id, label: offerLabel(offer) }))}
-					/>
-					{#if documentOfferId}
-						{#key documentOfferId}<OfferDocuments
-								{slug}
-								offerId={documentOfferId}
-								writable={access.offers_write}
-							/>{/key}
-					{/if}
-				</div>
-			{:else}
-				<p class="text-sm text-muted-foreground">{m['commercial.no_offers']()}</p>
-			{/if}
-		</SettingsSection>
-	{/if}
-
 	{#if access && projects.length}
 		<SettingsSection title={m['commercial.agreements']()}>
-			<div class="grid gap-2">
+			<div class="grid gap-2 [&>[role=combobox]]:w-full">
 				<label for="commercial-project">{m['commercial.project']()}</label>
 				<SelectField
 					id="commercial-project"
+					placeholder={m['commercial.choose_project']()}
 					bind:value={projectId}
 					disabled={pending}
 					options={projects.map((project) => ({ value: project.id, label: project.name }))}
@@ -344,7 +295,7 @@
 				<p class="mt-4 text-sm text-muted-foreground">{m['commercial.denied']()}</p>
 			{:else if terms}
 				<div class="mt-5 space-y-3">
-					<h3 class="font-medium">{m['commercial.current']()}</h3>
+					<h3 bind:this={agreementHeading} tabindex="-1" class="font-medium">{m['commercial.current']()}</h3>
 					<p class="break-words">{terms.offer.code} · {m[`commercial.${terms.model}`]()}</p>
 					<dl class="grid gap-2 text-sm sm:grid-cols-2">
 						<div>
@@ -365,7 +316,15 @@
 						</div>
 					</dl>
 					{#if projectAccess?.offers_read}
-						<OfferDocuments {slug} offerId={terms.offer_id} {projectId} writable={projectAccess.offers_write} />
+						<section class="space-y-3 border-t pt-4" aria-labelledby="agreement-documents">
+							<h4 id="agreement-documents" class="font-medium">{m['commercial.document_offer']()}</h4>
+							{#key projectId}<OfferDocuments
+									{slug}
+									offerId={terms.offer_id}
+									{projectId}
+									writable={projectAccess.offers_write}
+								/>{/key}
+						</section>
 					{/if}
 					{#if terms.changes.length}
 						<h4 class="font-medium">{m['commercial.history']()}</h4>
@@ -383,74 +342,86 @@
 					{/if}
 				</div>
 				{#if projectAccess?.rates_write}
-					<form
-						class="mt-5 grid gap-3 sm:grid-cols-2"
-						onsubmit={(e) => {
-							e.preventDefault();
-							saveChange();
-						}}
-					>
-						<div class="grid gap-1">
-							<label for="change-date">{m['commercial.approved']()}</label><Input
-								id="change-date"
-								type="date"
-								bind:value={approvedOn}
-								required
-							/>
-						</div>
-						<div class="grid gap-1">
-							<label for="change-ref">{m['commercial.reference']()}</label><Input
-								id="change-ref"
-								bind:value={reference}
-								required
-								maxlength={200}
-							/>
-						</div>
-						<div class="grid gap-1 sm:col-span-2">
-							<label for="change-description">{m['commercial.description']()}</label><Input
-								id="change-description"
-								bind:value={description}
-								required
-								maxlength={4000}
-							/>
-						</div>
-						{#if terms.model === 'fixed'}
-							<div class="grid gap-1">
-								<label for="change-amount">{m['commercial.amount_delta']()}</label><Input
-									id="change-amount"
-									inputmode="decimal"
-									bind:value={amountDelta}
-								/>
-							</div>
-						{:else}
-							<div class="grid gap-1">
-								<label for="change-rate">{m['commercial.new_rate']()}</label><Input
-									id="change-rate"
-									inputmode="decimal"
-									bind:value={newRate}
-								/>
-							</div>
-							<div class="grid gap-1">
-								<label for="change-effective">{m['commercial.effective']()}</label><Input
-									id="change-effective"
-									type="date"
-									bind:value={effectiveOn}
-									required={!!newRate}
-								/>
-							</div>
-						{/if}
-						{#if terms.budget_minutes != null}
-							<div class="grid gap-1">
-								<label for="change-minutes">{m['commercial.minutes_delta']()}</label><Input
-									id="change-minutes"
-									type="number"
-									step={1}
-									bind:value={minutesDelta}
-								/>
-							</div>
-						{/if}
-						<Button type="submit" class="justify-self-start" disabled={pending}>{m['commercial.add_change']()}</Button>
-					</form>
+					<Collapsible.Root bind:open={changeOpen} class="mt-4 border-t pt-3">
+						<Collapsible.Trigger
+							class="flex min-h-11 w-full items-center justify-between gap-3 rounded-md py-2 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring [&[data-state=open]>svg]:rotate-180"
+						>
+							{m['commercial.add_change']()}
+							<ChevronDown class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+						</Collapsible.Trigger>
+						<Collapsible.Content>
+							<form
+								class="mt-5 grid gap-3 sm:grid-cols-2"
+								onsubmit={(e) => {
+									e.preventDefault();
+									saveChange();
+								}}
+							>
+								<div class="grid gap-1">
+									<label for="change-date">{m['commercial.approved']()}</label><Input
+										id="change-date"
+										type="date"
+										bind:value={approvedOn}
+										required
+									/>
+								</div>
+								<div class="grid gap-1">
+									<label for="change-ref">{m['commercial.reference']()}</label><Input
+										id="change-ref"
+										bind:value={reference}
+										required
+										maxlength={200}
+									/>
+								</div>
+								<div class="grid gap-1 sm:col-span-2">
+									<label for="change-description">{m['commercial.description']()}</label><Input
+										id="change-description"
+										bind:value={description}
+										required
+										maxlength={4000}
+									/>
+								</div>
+								{#if terms.model === 'fixed'}
+									<div class="grid gap-1">
+										<label for="change-amount">{m['commercial.amount_delta']()}</label><Input
+											id="change-amount"
+											inputmode="decimal"
+											bind:value={amountDelta}
+										/>
+									</div>
+								{:else}
+									<div class="grid gap-1">
+										<label for="change-rate">{m['commercial.new_rate']()}</label><Input
+											id="change-rate"
+											inputmode="decimal"
+											bind:value={newRate}
+										/>
+									</div>
+									<div class="grid gap-1">
+										<label for="change-effective">{m['commercial.effective']()}</label><Input
+											id="change-effective"
+											type="date"
+											bind:value={effectiveOn}
+											required={!!newRate}
+										/>
+									</div>
+								{/if}
+								{#if terms.budget_minutes != null}
+									<div class="grid gap-1">
+										<label for="change-minutes">{m['commercial.minutes_delta']()}</label><Input
+											id="change-minutes"
+											type="number"
+											step={1}
+											bind:value={minutesDelta}
+										/>
+									</div>
+								{/if}
+								<Button type="submit" class="justify-self-start" disabled={pending}
+									>{m['commercial.add_change']()}</Button
+								>
+							</form>
+						</Collapsible.Content>
+					</Collapsible.Root>
 				{/if}
 			{:else if projectId && projectAccess?.rates_write && projectAccess.offers_write && (projectOffers.length || clients.some((client) => client.active))}
 				<form
@@ -463,40 +434,14 @@
 					<div class="grid gap-1">
 						<label for="agreement-offer">{m['commercial.accepted_offer']()}</label><SelectField
 							id="agreement-offer"
+							placeholder={m['commercial.choose_offer']()}
 							bind:value={offerId}
 							options={[
 								...projectOffers.map((offer) => ({ value: offer.id, label: offerLabel(offer) })),
 								...(clients.some((client) => client.active)
-									? [{ value: 'new', label: m['commercial.add_offer']() }]
+									? [{ value: 'new', label: m['commercial.new_offer']() }]
 									: [])
 							]}
-						/>
-					</div>
-					<div class="grid gap-1">
-						<label for="agreement-model">{m['commercial.model']()}</label><SelectField
-							id="agreement-model"
-							bind:value={model}
-							options={[
-								{ value: 'fixed', label: m['commercial.fixed']() },
-								{ value: 'hourly', label: m['commercial.hourly']() }
-							]}
-						/>
-					</div>
-					<div class="grid gap-1">
-						<label for="agreement-amount">{m['commercial.amount']()}</label><Input
-							id="agreement-amount"
-							inputmode="decimal"
-							bind:value={amount}
-							required
-						/>
-					</div>
-					<div class="grid gap-1">
-						<label for="agreement-budget">{m['commercial.budget']()}</label><Input
-							id="agreement-budget"
-							type="number"
-							min={0}
-							step={1}
-							bind:value={budget}
 						/>
 					</div>
 					{#if offerId === 'new'}
@@ -506,6 +451,7 @@
 								<label for="project-customer">{m['commercial.customer']()}</label>
 								<SelectField
 									id="project-customer"
+									placeholder={m['commercial.choose_customer']()}
 									bind:value={projectCustomer}
 									options={clients
 										.filter((client) => client.active)
@@ -528,62 +474,183 @@
 									required
 								/>
 							</div>
-							<div class="grid gap-1">
-								<label for="project-po">{m['commercial.po']()}</label><Input
-									id="project-po"
-									bind:value={projectPO}
-									maxlength={200}
-								/>
-							</div>
 						</fieldset>
 					{/if}
-					{#if divisions.length}
+					{#if offerId}
 						<div class="grid gap-1">
-							<label for="agreement-division">{m['commercial.division']()}</label><SelectField
-								id="agreement-division"
-								bind:value={divisionId}
+							<label for="agreement-model">{m['commercial.model']()}</label><SelectField
+								id="agreement-model"
+								bind:value={model}
 								options={[
-									{ value: 'none', label: m['commercial.none']() },
-									...divisions.map((division) => ({ value: division.id, label: division.name }))
+									{ value: 'fixed', label: m['commercial.fixed']() },
+									{ value: 'hourly', label: m['commercial.hourly']() }
 								]}
 							/>
 						</div>
-					{/if}
-					{#if contacts.length}
 						<div class="grid gap-1">
-							<label for="agreement-contact">{m['commercial.primary_contact']()}</label><SelectField
-								id="agreement-contact"
-								bind:value={primaryContactId}
-								options={[{ value: 'none', label: m['commercial.none']() }, ...contactOptions]}
-							/>
+							<label for="agreement-amount"
+								>{model === 'fixed' ? m['commercial.agreed_price']() : m['commercial.hourly_rate']()}</label
+							><Input id="agreement-amount" inputmode="decimal" bind:value={amount} required />
 						</div>
-						<fieldset class="sm:col-span-2">
-							<legend>{m['commercial.other_contacts']()}</legend>
-							{#each contactOptions.filter((option) => option.value !== primaryContactId) as option (option.value)}
-								<label class="flex min-h-11 items-center gap-2">
-									<Checkbox
-										checked={otherContactIds.includes(option.value)}
-										onCheckedChange={(checked) => {
-											otherContactIds = checked
-												? [...otherContactIds, option.value]
-												: otherContactIds.filter((id) => id !== option.value);
-										}}
+						<Collapsible.Root class="sm:col-span-2 border-t">
+							<Collapsible.Trigger
+								class="flex min-h-11 w-full items-center justify-between gap-3 rounded-md py-2 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring [&[data-state=open]>svg]:rotate-180"
+							>
+								{m['commercial.optional_details']()}
+								<ChevronDown class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+							</Collapsible.Trigger>
+							<Collapsible.Content class="grid gap-3 pb-3 sm:grid-cols-2">
+								<div class="grid gap-1">
+									<label for="agreement-budget">{m['commercial.budget']()}</label><Input
+										id="agreement-budget"
+										type="number"
+										min={0}
+										step={1}
+										bind:value={budget}
 									/>
-									{option.label}
-								</label>
-							{/each}
-						</fieldset>
+								</div>
+								{#if offerId === 'new'}
+									<div class="grid gap-1">
+										<label for="project-po">{m['commercial.po']()}</label><Input
+											id="project-po"
+											bind:value={projectPO}
+											maxlength={200}
+										/>
+									</div>
+								{/if}
+								{#if divisions.length}
+									<div class="grid gap-1">
+										<label for="agreement-division">{m['commercial.division']()}</label><SelectField
+											id="agreement-division"
+											bind:value={divisionId}
+											options={[
+												{ value: 'none', label: m['commercial.none']() },
+												...divisions.map((division) => ({ value: division.id, label: division.name }))
+											]}
+										/>
+									</div>
+								{/if}
+								{#if contacts.length}
+									<div class="grid gap-1">
+										<label for="agreement-contact">{m['commercial.primary_contact']()}</label><SelectField
+											id="agreement-contact"
+											bind:value={primaryContactId}
+											options={[{ value: 'none', label: m['commercial.none']() }, ...contactOptions]}
+										/>
+									</div>
+									<fieldset class="sm:col-span-2">
+										<legend>{m['commercial.other_contacts']()}</legend>
+										{#each contactOptions.filter((option) => option.value !== primaryContactId) as option (option.value)}
+											<label class="flex min-h-11 items-center gap-2">
+												<Checkbox
+													checked={otherContactIds.includes(option.value)}
+													onCheckedChange={(checked) => {
+														otherContactIds = checked
+															? [...otherContactIds, option.value]
+															: otherContactIds.filter((id) => id !== option.value);
+													}}
+												/>
+												{option.label}
+											</label>
+										{/each}
+									</fieldset>
+								{/if}
+							</Collapsible.Content>
+						</Collapsible.Root>
+						<Button
+							type="submit"
+							class="justify-self-start"
+							disabled={pending || !offerId || (offerId === 'new' && !projectCustomer)}>{m['commercial.link']()}</Button
+						>
 					{/if}
-					<Button
-						type="submit"
-						class="justify-self-start"
-						disabled={pending || !offerId || (offerId === 'new' && !projectCustomer)}>{m['commercial.link']()}</Button
-					>
 				</form>
 			{:else if projectId}
 				<p class="mt-4 text-sm text-muted-foreground">{m['commercial.no_agreement']()}</p>
+			{:else}
+				<p class="mt-3 text-sm text-muted-foreground">{m['commercial.select_project']()}</p>
 			{/if}
 		</SettingsSection>
+	{:else if access && !loading}
+		<p class="text-sm text-muted-foreground">{m['commercial.no_projects']()}</p>
+	{/if}
+	{#if access?.offers_read}
+		<Collapsible.Root class="rounded-lg border border-border">
+			<Collapsible.Trigger
+				class="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-4 py-3 text-left text-sm font-medium hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring [&[data-state=open]>svg]:rotate-180"
+			>
+				{m['commercial.offers']()}
+				<ChevronDown class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+			</Collapsible.Trigger>
+			<Collapsible.Content class="space-y-4 border-t px-4 py-4 sm:px-5">
+				{#if access.offers_write && clients.some((client) => client.active)}
+					<form
+						class="grid gap-3 sm:grid-cols-2"
+						onsubmit={(e) => {
+							e.preventDefault();
+							saveOffer();
+						}}
+					>
+						<div class="grid gap-1">
+							<label for="offer-customer">{m['commercial.customer']()}</label>
+							<SelectField
+								id="offer-customer"
+								placeholder={m['commercial.choose_customer']()}
+								bind:value={clientId}
+								options={clients
+									.filter((client) => client.active)
+									.map((client) => ({ value: client.id, label: client.name }))}
+							/>
+						</div>
+						<div class="grid gap-1">
+							<label for="offer-code">{m['commercial.code']()}</label><Input
+								id="offer-code"
+								bind:value={code}
+								required
+								maxlength={200}
+							/>
+						</div>
+						<div class="grid gap-1">
+							<label for="offer-accepted">{m['commercial.accepted']()}</label><Input
+								id="offer-accepted"
+								type="date"
+								bind:value={acceptedOn}
+								required
+							/>
+						</div>
+						<div class="grid gap-1">
+							<label for="offer-po">{m['commercial.po']()}</label><Input
+								id="offer-po"
+								bind:value={purchaseOrder}
+								maxlength={200}
+							/>
+						</div>
+						<Button type="submit" class="justify-self-start" disabled={pending || !clientId}
+							>{m['commercial.add_offer']()}</Button
+						>
+					</form>
+				{/if}
+				{#if offers.length}
+					<div class="mt-4 grid gap-2">
+						<label for="document-offer">{m['commercial.document_offer']()}</label>
+						<SelectField
+							id="document-offer"
+							placeholder={m['commercial.choose_offer']()}
+							bind:value={documentOfferId}
+							options={offers.map((offer) => ({ value: offer.id, label: offerLabel(offer) }))}
+						/>
+						{#if documentOfferId}
+							{#key documentOfferId}<OfferDocuments
+									{slug}
+									offerId={documentOfferId}
+									writable={access.offers_write}
+								/>{/key}
+						{/if}
+					</div>
+				{:else}
+					<p class="text-sm text-muted-foreground">{m['commercial.no_offers']()}</p>
+				{/if}
+			</Collapsible.Content>
+		</Collapsible.Root>
 	{/if}
 </div>
 <PageTitle parts={[m['commercial.title'](), m['settings.title']()]} />

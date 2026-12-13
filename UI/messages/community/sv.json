@@ -4677,5 +4677,14 @@
 	"clients.role": "Role",
 	"clients.email": "Email",
 	"clients.phone": "Phone",
-	"commercial.document_link_first": "Link the offer to its projects under Project agreements before uploading documents."
+	"commercial.document_link_first": "Link the offer to its projects under Project agreements before uploading documents.",
+	"commercial.select_project": "Select a project to view or set up its agreement.",
+	"commercial.no_projects": "Create a project to set up a commercial agreement.",
+	"commercial.optional_details": "Optional details",
+	"commercial.new_offer": "New accepted offer",
+	"commercial.agreed_price": "Agreed price (€)",
+	"commercial.hourly_rate": "Hourly rate (€)",
+	"commercial.choose_project": "Choose a project",
+	"commercial.choose_offer": "Choose an offer",
+	"commercial.choose_customer": "Choose a customer"
 }
