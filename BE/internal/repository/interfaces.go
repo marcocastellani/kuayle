@@ -76,6 +76,8 @@ type PersonalAccessTokenRepo interface {
 }
 
 type WorkspaceRoleRepo interface {
+	SetManagementProfile(context.Context, uuid.UUID, domain.ManagementGrant, bool) error
+	ManagementHistory(context.Context, uuid.UUID) ([]domain.ManagementChange, error)
 	TeamRoles(context.Context, uuid.UUID, uuid.UUID) ([]domain.TeamRole, error)
 	CanGrantRole(context.Context, uuid.UUID, uuid.UUID, string) (bool, error)
 	ListRoles(context.Context, uuid.UUID) ([]domain.WorkspaceRole, error)

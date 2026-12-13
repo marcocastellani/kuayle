@@ -100,3 +100,30 @@ func (h *WorkspaceHandler) TeamRoles(c *echo.Context) error {
 	}
 	return response.Success(c, http.StatusOK, roles)
 }
+
+func (h *WorkspaceHandler) SetManagementProfile(c *echo.Context) error {
+	user, err := uuid.Parse(c.Param("userId"))
+	if err != nil {
+		return roleError(c, service.ErrInvalidRole)
+	}
+	g := domain.ManagementGrant{UserID: user, Profile: c.Param("profile")}
+	if raw := c.QueryParam("project_id"); raw != "" {
+		id, err := uuid.Parse(raw)
+		if err != nil {
+			return roleError(c, service.ErrInvalidRole)
+		}
+		g.ProjectID = &id
+	}
+	if err = h.workspaceSvc.SetManagementProfile(c.Request().Context(), middleware.GetWorkspace(c).ID, g, c.Request().Method == http.MethodPut); err != nil {
+		return roleError(c, err)
+	}
+	return c.NoContent(http.StatusNoContent)
+}
+
+func (h *WorkspaceHandler) ManagementHistory(c *echo.Context) error {
+	changes, err := h.workspaceSvc.ManagementHistory(c.Request().Context(), middleware.GetWorkspace(c).ID)
+	if err != nil {
+		return roleError(c, err)
+	}
+	return response.Success(c, http.StatusOK, changes)
+}

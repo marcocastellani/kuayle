@@ -53,3 +53,28 @@ export function setTeamRole(slug: string, userId: string, teamId: string, role: 
 	const path = `/api/workspaces/${slug}/members/${userId}/team-roles/${teamId}`;
 	return role === null ? api.delete<void>(path) : api.put<void>(path, { role });
 }
+
+export type ManagementGrant = { user_id: string } & (
+	| { profile: 'pm' | 'account'; project_id: string }
+	| { profile: 'timesheets' | 'personnel' | 'commercial' | 'send' | 'confirm' | 'backoffice' | 'direction'; project_id: null }
+);
+
+export type ManagementChange = (
+	| (ManagementGrant & { granted: boolean; team_id: null })
+	| { user_id: string; profile: null; project_id: null; granted: null; team_id: string }
+) & {
+	previous_role: string | null;
+	next_role: string | null;
+	actor_id: string | null;
+	changed_at: string;
+};
+
+export function setManagementProfile(slug: string, grant: ManagementGrant, enabled: boolean) {
+	const query = grant.project_id === null ? '' : `?project_id=${encodeURIComponent(grant.project_id)}`;
+	const path = `/api/workspaces/${slug}/members/${grant.user_id}/management/${grant.profile}${query}`;
+	return enabled ? api.put<void>(path, {}) : api.delete<void>(path);
+}
+
+export function managementHistory(slug: string) {
+	return api.get<ManagementChange[]>(`/api/workspaces/${slug}/management/history`);
+}

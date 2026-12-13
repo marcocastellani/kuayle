@@ -121,6 +121,36 @@ func TestPrivateTeamsHTTPAndPAT(t *testing.T) {
 		return doRequest(t, token, method, path, body, want)
 	}
 	base := "/api/workspaces/" + ws.String()
+	t.Run("management grants require an interactive owner", func(t *testing.T) {
+		path := base + "/members/" + member.String() + "/management/timesheets"
+		for _, token := range []string{adminJWT, memberJWT, guestJWT, jwt(outsider), pat(owner, domain.TokenScopes(), nil)} {
+			doRequest(t, token, "PUT", path, "", http.StatusForbidden)
+			doRequest(t, token, "DELETE", path, "", http.StatusForbidden)
+			doRequest(t, token, "GET", base+"/management/history", "", http.StatusForbidden)
+		}
+	})
+	t.Run("owner grants and revokes once with history", func(t *testing.T) {
+		path := base + "/members/" + member.String() + "/management/timesheets"
+		for _, method := range []string{"PUT", "PUT", "DELETE", "DELETE"} {
+			doRequest(t, ownerJWT, method, path, "", http.StatusNoContent)
+		}
+		history := base + "/management/history"
+		doRequest(t, adminJWT, "GET", history, "", http.StatusForbidden)
+		var changes []struct {
+			Actor   uuid.UUID `json:"actor_id"`
+			User    uuid.UUID `json:"user_id"`
+			Profile string    `json:"profile"`
+			Granted bool      `json:"granted"`
+		}
+		require.NoError(t, json.Unmarshal(doRequest(t, ownerJWT, "GET", history, "", http.StatusOK), &changes))
+		require.Len(t, changes, 2)
+		for i, change := range changes {
+			require.Equal(t, owner, change.Actor)
+			require.Equal(t, member, change.User)
+			require.Equal(t, "timesheets", change.Profile)
+			require.Equal(t, i == 0, change.Granted)
+		}
+	})
 	privateBody := `{"name":"Restricted team","key":"PRIV","is_private":true}`
 	request(ownerJWT, "POST", base+"/teams", privateBody, http.StatusBadRequest)
 	request(memberManagePAT, "POST", base+"/teams", privateBody, http.StatusForbidden)

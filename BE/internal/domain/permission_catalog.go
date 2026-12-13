@@ -1,5 +1,7 @@
 package domain
 
+import "slices"
+
 type PermissionGroup struct {
 	Area        string           `json:"area"`
 	Permissions []PermissionInfo `json:"permissions"`
@@ -68,4 +70,45 @@ var PermissionGroups = []PermissionGroup{
 		{PermNotificationsRead, "Read your notifications."},
 		{PermNotificationsWrite, "Update or archive your notifications."},
 	}},
+}
+
+// Management profiles are interactive only. Keeping these decisions outside
+// PermissionGroups excludes them from both custom role templates and PATs.
+// "member" is derived from the effective built-in role, never assigned.
+var managementProfiles = map[string][]string{
+	"work:read":         {"member", "pm", "account", "backoffice", "direction"},
+	"budget:read":       {"member", "pm", "account", "backoffice", "direction"},
+	"budget:write":      {"pm", "direction"},
+	"clients:read":      {"member", "pm", "account", "backoffice", "direction"},
+	"clients:write":     {"account", "backoffice", "direction"},
+	"offers:read":       {"pm", "account", "commercial", "backoffice", "direction"},
+	"offers:write":      {"account", "commercial", "backoffice", "direction"},
+	"rates:read":        {"pm", "account", "commercial", "backoffice", "direction"},
+	"rates:write":       {"account", "commercial", "direction"},
+	"costs:read":        {"pm", "account", "direction"},
+	"margin:read":       {"pm", "account", "direction"},
+	"personnel:read":    {"direction", "personnel"},
+	"personnel:manage":  {"personnel"},
+	"bonus:write":       {"pm", "account", "direction"},
+	"milestones:read":   {"pm", "account", "backoffice", "direction"},
+	"milestones:write":  {"pm", "account", "direction"},
+	"billing:read":      {"pm", "account", "backoffice", "direction", "send", "confirm"},
+	"billing:send":      {"pm", "account", "backoffice", "direction", "send"},
+	"billing:confirm":   {"backoffice", "direction", "confirm"},
+	"portfolio:read":    {"direction"},
+	"timesheets:manage": {"timesheets"},
+}
+
+// ManagementProfiles returns the profiles that can exercise a permission.
+// A workspace decision cannot stand in for access to a project's data.
+func ManagementProfiles(permission string, project bool) []string {
+	if !project {
+		switch permission {
+		case "clients:read", "clients:write", "offers:read", "offers:write", "rates:read", "rates:write",
+			"personnel:read", "personnel:manage", "portfolio:read", "timesheets:manage":
+		default:
+			return nil
+		}
+	}
+	return slices.Clone(managementProfiles[permission])
 }

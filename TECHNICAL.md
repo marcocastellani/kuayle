@@ -1693,6 +1693,37 @@ After applying migration 202, rerun the machine gateway database provisioner
 so it can read `dev_machine_role_access`. To downgrade, move members to built-in
 roles, clear team overrides and delete custom definitions first.
 
+### Project control access
+
+Migration 221 stores management profiles separately from workspace roles
+and professional roles. Only the interactive workspace owner can use
+`PUT` or `DELETE /api/workspaces/:slug/members/:userId/management/:profile`.
+Both operations are idempotent and return 204. Supply `?project_id=<uuid>`
+for `pm` and `account`. Workspace profiles are `direction`, `backoffice`,
+`commercial`, `personnel`, `timesheets`, `send` and `confirm`. Profiles add
+permissions together. The owner can read changes in order with
+`GET /api/workspaces/:slug/management/history`. Team exceptions record the team,
+previous role and next role, with null profile and grant fields. Removal
+of a project or membership and demotion to Guest revoke related profiles. Automatic
+deletions outside a role change can have a null actor. Downgrading 221
+drops grants and history. Back them up before a downgrade.
+
+The [management matrix](BE/internal/domain/permission_catalog.go) derives
+basic member access from the effective Member, Admin or Owner role.
+Custom roles need explicit grants. Guests, including a workspace Guest with
+a team exception, public requests and PATs have no management access.
+No built-in role grants costs or billing rights. The existing role seeds
+and PAT scope list are unchanged.
+
+Use [ManagementAllows](BE/internal/repository/management.go) with the
+resource's workspace and project. A nil UUID denotes a workspace decision.
+Apply visibility and team permissions to each contributing card before
+aggregation, including cards in a different team from their project.
+A workspace decision alone never authorizes project details. Recheck
+inside the write transaction under the role lock and protect the affected
+resource against concurrent visibility changes. Future economic views
+must additionally suppress derived values that reveal protected costs.
+
 ## MCP server
 
 `POST /mcp` is a stateless Streamable HTTP [MCP server](docs/mcp.md) in

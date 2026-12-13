@@ -83,3 +83,14 @@ func (s *WorkspaceService) SetTeamRole(ctx context.Context, ws, actor, user, tea
 func (s *WorkspaceService) TeamRoles(ctx context.Context, ws, user uuid.UUID) ([]domain.TeamRole, error) {
 	return s.workspaceRepo.TeamRoles(ctx, ws, user)
 }
+
+func (s *WorkspaceService) SetManagementProfile(ctx context.Context, ws uuid.UUID, g domain.ManagementGrant, grant bool) error {
+	if !g.Valid() {
+		return ErrInvalidRole
+	}
+	return s.workspaceRepo.SetManagementProfile(ctx, ws, g, grant)
+}
+
+func (s *WorkspaceService) ManagementHistory(ctx context.Context, ws uuid.UUID) ([]domain.ManagementChange, error) {
+	return s.workspaceRepo.ManagementHistory(ctx, ws)
+}

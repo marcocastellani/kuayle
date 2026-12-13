@@ -60,7 +60,14 @@ func beginRoleChange(ctx context.Context, db *sqlx.DB, ws uuid.UUID) (*sqlx.Tx, 
 	if err != nil {
 		return nil, err
 	}
-	if _, err = tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1::text,202))`, ws); err != nil {
+	// Attribute profile revocations caused by membership changes in this transaction.
+	actor, ok := memberChangeActor(ctx, ws)
+	actorID := ""
+	if ok {
+		actorID = actor.UserID.String()
+	}
+	if _, err = tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1::text,202)),
+		set_config('kuayle.management_actor',$2,true)`, ws, actorID); err != nil {
 		_ = tx.Rollback()
 		return nil, err
 	}
