@@ -288,6 +288,9 @@ func registerRoutes(e *echo.Echo, h *appHandlers, m *appMiddleware) {
 	scoped(ws, http.MethodPatch, "/members/:userId", h.workspace.UpdateMemberRole, "member:invite")
 	scoped(ws, http.MethodDelete, "/members/:userId", h.workspace.RemoveMember, "member:invite")
 
+	ownerOnly(ws, http.MethodPut, "/members/:userId/management/:profile", h.workspace.SetManagementProfile)
+	ownerOnly(ws, http.MethodDelete, "/members/:userId/management/:profile", h.workspace.SetManagementProfile)
+	ownerOnly(ws, http.MethodGet, "/management/history", h.workspace.ManagementHistory)
 	ownerOnly(ws, http.MethodGet, "/roles", h.workspace.ListRoles)
 	ownerOnly(ws, http.MethodGet, "/roles/permissions", h.workspace.RolePermissions)
 	ownerOnly(ws, http.MethodGet, "/members/:userId/team-roles", h.workspace.TeamRoles)

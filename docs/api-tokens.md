@@ -473,9 +473,12 @@ authentication.
 | DELETE | `/api/workspaces/:slug/labels/:id` | token | label:manage |
 | PATCH | `/api/workspaces/:slug/labels/:id` | token | label:manage |
 | POST | `/api/workspaces/:slug/logo` | session only | workspace owner |
+| GET | `/api/workspaces/:slug/management/history` | session only | workspace owner |
 | GET | `/api/workspaces/:slug/members` | token | members:read |
 | DELETE | `/api/workspaces/:slug/members/:userId` | token | member:invite |
 | PATCH | `/api/workspaces/:slug/members/:userId` | token | member:invite |
+| DELETE | `/api/workspaces/:slug/members/:userId/management/:profile` | session only | workspace owner |
+| PUT | `/api/workspaces/:slug/members/:userId/management/:profile` | session only | workspace owner |
 | GET | `/api/workspaces/:slug/members/:userId/team-roles` | session only | workspace owner |
 | DELETE | `/api/workspaces/:slug/members/:userId/team-roles/:teamId` | session only | workspace owner |
 | PUT | `/api/workspaces/:slug/members/:userId/team-roles/:teamId` | session only | workspace owner |
