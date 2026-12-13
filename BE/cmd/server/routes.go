@@ -67,6 +67,7 @@ type appHandlers struct {
 	sso               *handler.SSOHandler
 	scim              *handler.SCIMHandler
 	workspace         *handler.WorkspaceHandler
+	clients           *handler.ClientHandler
 	team              *handler.TeamHandler
 	issue             *handler.IssueHandler
 	label             *handler.LabelHandler
@@ -287,6 +288,9 @@ func registerRoutes(e *echo.Echo, h *appHandlers, m *appMiddleware) {
 	scoped(ws, http.MethodGet, "/members", h.workspace.ListMembers, "members:read")
 	scoped(ws, http.MethodPatch, "/members/:userId", h.workspace.UpdateMemberRole, "member:invite")
 	scoped(ws, http.MethodDelete, "/members/:userId", h.workspace.RemoveMember, "member:invite")
+
+	sessionOnly(ws, http.MethodGet, "/clients", h.clients.List)
+	sessionOnly(ws, http.MethodPost, "/clients", h.clients.Create)
 
 	ownerOnly(ws, http.MethodPut, "/members/:userId/management/:profile", h.workspace.SetManagementProfile)
 	ownerOnly(ws, http.MethodDelete, "/members/:userId/management/:profile", h.workspace.SetManagementProfile)

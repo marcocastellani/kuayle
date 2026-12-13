@@ -308,6 +308,8 @@ authentication.
 | GET | `/api/workspaces/:slug/assistant-tools/:toolId/versions` | session only | Assistant conversations, skills, tools and research run with the signed-in user's context and secrets. |
 | POST | `/api/workspaces/:slug/assistant-tools/:toolId/versions/:version/restore` | session only | Assistant conversations, skills, tools and research run with the signed-in user's context and secrets. |
 | GET | `/api/workspaces/:slug/assistant/status` | session only | Assistant conversations, skills, tools and research run with the signed-in user's context and secrets. |
+| GET | `/api/workspaces/:slug/clients` | session only | Commercial management profiles currently require an interactive session and are not granted to personal access tokens. |
+| POST | `/api/workspaces/:slug/clients` | session only | Commercial management profiles currently require an interactive session and are not granted to personal access tokens. |
 | GET | `/api/workspaces/:slug/conversation-folders` | session only | Assistant conversations, skills, tools and research run with the signed-in user's context and secrets. |
 | POST | `/api/workspaces/:slug/conversation-folders` | session only | Assistant conversations, skills, tools and research run with the signed-in user's context and secrets. |
 | DELETE | `/api/workspaces/:slug/conversation-folders/:folderId` | session only | Assistant conversations, skills, tools and research run with the signed-in user's context and secrets. |
