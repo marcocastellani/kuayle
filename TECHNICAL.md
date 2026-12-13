@@ -1695,6 +1695,13 @@ roles, clear team overrides and delete custom definitions first.
 
 ### Project control access
 
+In Settings → Members, the workspace owner opens Management permissions
+on a member's row, including their own. Assign or revoke a workspace
+profile directly, or select a project for its project and account managers.
+Changes take effect immediately. The Permissions tab shows direct assignments
+from the latest event for each profile and project. Check History for
+team exceptions and earlier grants. For guests only History is available.
+
 Migration 221 stores management profiles separately from workspace roles
 and professional roles. Only the interactive workspace owner can use
 `PUT` or `DELETE /api/workspaces/:slug/members/:userId/management/:profile`.
