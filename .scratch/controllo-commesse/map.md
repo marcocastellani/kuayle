@@ -45,10 +45,13 @@ I ticket sono file nella cartella `issues/`. Scegliere in ordine numerico il pri
 - [Chi può vedere ore, importi e costi e autorizzare gli invii?](issues/11-accessi.md) — I profili distinguono accesso operativo, commerciale ed economico. Invio e conferma sono permessi separati. Anche i totali rispettano i vincoli sui dati riservati.
 - [Come si passa dalla card al foglio ore personale?](issues/12-viste-ore.md) — La cella del giorno apre le sessioni personali. Stime, consuntivi complessivi e residui rimangono sulla card.
 - [Quali decisioni devono consentire le dashboard di progetto e portafoglio?](issues/13-dashboard.md) — Dal portafoglio si risale alle card che spiegano gli scostamenti. La vista fatturazione distingue richieste inviate e conferme manuali.
+- [Da quando sono attendibili i dati dei progetti preesistenti?](issues/14-storico.md) — I confronti usano periodi coperti da dati attendibili. Le ricostruzioni restano riconoscibili e le lacune esplicite.
+- [Come si comunica al backoffice una rettifica dopo la segnalazione?](issues/15-rettifiche.md) — Una rettifica conserva la richiesta originale, espone la differenza e richiede un intervento esplicito del backoffice.
+- [Quando segnalare ai responsabili un rischio o una richiesta in ritardo?](issues/16-avvisi.md) — Avvisi configurabili per sforamenti, cali di margine e attese del backoffice, con aggiornamento e rientro automatici.
 
 ## Not yet specified
 
-<!-- I tre temi residui sono stati trasformati in ticket decisionali. -->
+Nessuna decisione aperta nel perimetro concordato.
 
 ## Out of scope
 

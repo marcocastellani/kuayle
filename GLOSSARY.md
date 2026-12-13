@@ -186,3 +186,9 @@ Valore orario usato per il lavoro ancora da pianificare, le card senza assegnata
 
 **Ricavo previsto a completamento**
 Ricavo complessivo atteso al termine della commessa. A corpo coincide con il prezzo concordato aggiornato dalle variazioni approvate. A consumo comprende il ricavo riconosciuto e la quota incerta per ore in attesa e lavoro futuro, entro l’eventuale massimale.
+
+**Copertura dello storico**
+Periodo per cui sono disponibili dati attendibili per tutte le componenti di un indicatore. Può variare tra indicatori dello stesso progetto.
+
+**Rettifica di una segnalazione**
+Variazione collegata a una richiesta già comunicata al backoffice. Conserva il riferimento alla richiesta originale, l’importo corretto e la differenza con segno.
