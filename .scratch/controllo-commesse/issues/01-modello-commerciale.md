@@ -20,7 +20,7 @@ Ogni commessa cliente nasce da una sola offerta accettata ed è interamente a co
 
 Il margine consuntivo considera il ricavo riconosciuto dal cliente e il costo di tutte le ore lavorate. Si possono indicare separatamente come bonus le ore non erogate che il cliente accetta di pagare. Il loro valore rientra una sola volta nel ricavo riconosciuto e aumenta il margine senza modificare il registro ore. Le ore lavorate ancora in attesa di riconoscimento restano distinte dal bonus.
 
-Il responsabile della commessa può assegnare esplicitamente le ore bonus in qualsiasi momento del ciclo di vita della commessa, anche prima della chiusura.
+Chi dispone del [permesso di assegnazione dei bonus](11-accessi.md) può assegnare esplicitamente le ore bonus in qualsiasi momento del ciclo di vita della commessa, anche prima della chiusura.
 
 ### Effetto del bonus sui residui
 

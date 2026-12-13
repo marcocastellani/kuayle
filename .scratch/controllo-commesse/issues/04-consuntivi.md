@@ -33,7 +33,7 @@ Sia sulla card sia nel foglio ore la durata si registra in minuti interi, con pr
 
 ### Registrazione senza assegnazione
 
-Dalla card e dal foglio personale ogni utente può registrare le proprie ore su qualsiasi card a cui ha accesso, anche se non è tra gli assegnatari. Restano validi i vincoli del workspace e dei team privati. La registrazione non modifica gli assegnatari. Le ore sono attribuite alla persona che ha svolto il lavoro e concorrono al consuntivo e al costo della card.
+Dalla card e dal foglio personale ogni collaboratore interno autorizzato può registrare le proprie ore su qualsiasi card a cui ha accesso, anche se non è tra gli assegnatari. Restano validi i vincoli del workspace e dei team privati. La registrazione non modifica gli assegnatari. Le ore sono attribuite alla persona che ha svolto il lavoro e concorrono al consuntivo e al costo della card.
 
 ### Card completate
 
