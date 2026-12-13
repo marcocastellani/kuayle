@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 
 for (const width of [390, 1280]) {
-	test(`client registry supports creation and archiving at ${width}px`, async ({ page }) => {
+	test(`client registry supports client creation, directory entries and archiving at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 800 });
 		const workspace = { id: 'studio', slug: 'studio', name: 'Studio', owner_id: 'lee', current_user_role: 'owner' };
 		const user = { id: 'lee', name: 'Lee', email: 'lee@example.test' };
 		let clients: { id: string; active: boolean; name: string }[] = [];
+		const directory = { divisions: [] as Record<string, unknown>[], contacts: [] as Record<string, unknown>[] };
 		await page.routeWebSocket('**/ws', () => {});
 		await page.route('**/api/**', async (route) => {
 			const request = route.request();
@@ -35,6 +36,17 @@ for (const width of [390, 1280]) {
 				clients[0] = { ...clients[0], ...request.postDataJSON() };
 				return route.fulfill({ json: clients[0] });
 			}
+			for (const resource of ['divisions', 'contacts'] as const) {
+				if (path !== `/api/workspaces/studio/clients/one/${resource}`) continue;
+				const entries = directory[resource];
+				if (request.method() === 'GET') return route.fulfill({ json: entries });
+				const body = request.postDataJSON();
+				// The API accepts no ID on creation. A present ID must decode as a UUID.
+				if (body.id === '') return route.fulfill({ status: 400, json: {} });
+				const created = { ...body, id: `entry-${entries.length}` };
+				entries.push(created);
+				return route.fulfill({ status: 201, json: created });
+			}
 			if (path === '/api/config' || path === '/api/preferences') return route.fulfill({ json: {} });
 			return route.fulfill({ json: [] });
 		});
@@ -42,6 +54,17 @@ for (const width of [390, 1280]) {
 		await page.getByLabel('Client name').fill('Acme');
 		await page.getByRole('button', { name: 'Add client' }).click();
 		await expect(page.getByText('Acme', { exact: true })).toBeVisible();
+		await page.getByRole('button', { name: 'Divisions and contacts' }).click();
+		await page.getByRole('textbox', { name: 'Division', exact: true }).fill('Finance');
+		await page.getByRole('button', { name: 'Add division' }).click();
+		await expect(page.getByText('Finance', { exact: true })).toBeVisible();
+		await page.getByLabel('First name').fill('Ada');
+		await page.getByLabel('Last name').fill('Demo');
+		await page.getByRole('combobox', { name: 'Division', exact: true }).click();
+		await page.getByRole('option', { name: 'Finance', exact: true }).click();
+		await page.getByRole('button', { name: 'Add contact' }).click();
+		await expect(page.getByText('Ada Demo', { exact: true })).toBeVisible();
+		await expect(directory.contacts[0]).toMatchObject({ division_id: directory.divisions[0].id });
 		await page.getByRole('button', { name: 'Archive Acme' }).click();
 		await expect(page.getByText('Archived', { exact: true })).toBeVisible();
 	});

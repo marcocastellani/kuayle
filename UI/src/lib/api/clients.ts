@@ -36,9 +36,11 @@ export const listContacts = (slug: string, client: string) =>
 
 export function saveDivision(slug: string, client: string, data: Division) {
 	const url = `${directoryPath(slug, client)}/divisions`;
-	return data.id ? api.put<Division>(`${url}/${data.id}`, data) : api.post<Division>(url, data);
+	const { id, ...fields } = data;
+	return id ? api.put<Division>(`${url}/${id}`, fields) : api.post<Division>(url, fields);
 }
 export function saveContact(slug: string, client: string, data: Contact) {
 	const url = `${directoryPath(slug, client)}/contacts`;
-	return data.id ? api.put<Contact>(`${url}/${data.id}`, data) : api.post<Contact>(url, data);
+	const { id, ...fields } = data;
+	return id ? api.put<Contact>(`${url}/${id}`, fields) : api.post<Contact>(url, fields);
 }
