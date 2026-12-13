@@ -554,6 +554,7 @@ func main() {
 		sso:               ssoH,
 		scim:              scimH,
 		clients:           handler.NewClientHandler(service.NewClientService(repository.NewClientRepository(db))),
+		commercial:        handler.NewCommercialHandler(service.NewCommercialService(repository.NewClientRepository(db))),
 		workspace:         workspaceH,
 		team:              teamH,
 		issue:             issueH,

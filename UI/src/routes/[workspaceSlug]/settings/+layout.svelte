@@ -128,6 +128,8 @@
 			items: [
 				{ label: m['settings.nav.general'](), href: `/${slug}/settings`, icon: Settings, exact: true },
 				{ label: m['settings.nav.members'](), href: `/${slug}/settings/members`, icon: Users },
+				...(!isGuest ? [{ label: m['clients.title'](), href: `/${slug}/settings/clients`, icon: Users }] : []),
+				...(!isGuest ? [{ label: m['commercial.title'](), href: `/${slug}/settings/commercial`, icon: FileText }] : []),
 				{ label: m['settings.nav.labels'](), href: `/${slug}/settings/labels`, icon: Tag },
 				{ label: m['settings.nav.webhooks'](), href: `/${slug}/settings/webhooks`, icon: Webhook },
 				...(canAdministerWorkspace

@@ -34,6 +34,7 @@ const (
 const reasonSCIMConfig = "Only an interactive workspace owner or admin may manage its provisioning token and team mappings."
 
 var sessionOnlyReasons = []sessionOnlyReason{
+	{PathPrefix: "/api/workspaces/:slug/commercial", Reason: "Commercial management profiles require an interactive session."},
 	{PathPrefix: "/api/workspaces/:slug/clients", Reason: "Commercial management profiles currently require an interactive session and are not granted to personal access tokens."},
 	{PathPrefix: "/api/push/subscriptions", Reason: "Push subscriptions bind a browser to a user and require an interactive session."},
 	{PathPrefix: "/api/workspaces/:slug/scim", Reason: reasonSCIMConfig},

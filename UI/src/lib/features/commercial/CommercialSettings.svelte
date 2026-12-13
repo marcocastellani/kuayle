@@ -1,0 +1,508 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { SettingsPageHeader, SettingsSection } from '$lib/components/settings';
+	import SelectField from '$lib/components/shared/SelectField.svelte';
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
+	import { Checkbox } from '$lib/components/ui/checkbox';
+	import PageTitle from '$lib/components/shared/PageTitle.svelte';
+	import { m, getLocale } from '$lib/features/i18n/messages';
+	import { listClients, listDivisions, listContacts, type Client, type Division, type Contact } from '$lib/api/clients';
+	import { listProjects } from '$lib/api/projects';
+	import type { Project } from '$lib/types/project';
+	import {
+		addOffer,
+		commercialAccess,
+		getTerms,
+		linkAgreement,
+		listOffers,
+		recordChange,
+		type CommercialAccess,
+		type Offer,
+		type Terms
+	} from '$lib/api/commercial';
+	import OfferDocuments from './OfferDocuments.svelte';
+
+	let { slug }: { slug: string } = $props();
+
+	let access = $state<CommercialAccess>();
+	let projectAccess = $state<CommercialAccess>();
+	let clients = $state<Client[]>([]);
+	let offers = $state<Offer[]>([]);
+	let projects = $state<Project[]>([]);
+	let divisions = $state<Division[]>([]);
+	let contacts = $state<Contact[]>([]);
+	let clientId = $state('');
+	let offerId = $state('');
+	let documentOfferId = $state('');
+	let projectId = $state('');
+	let terms = $state<Terms>();
+	let loading = $state(true);
+	let projectLoading = $state(false);
+	let error = $state('');
+	let pending = $state(false);
+
+	let code = $state('');
+	let acceptedOn = $state('');
+	let purchaseOrder = $state('');
+	let model = $state<'fixed' | 'hourly'>('fixed');
+	let amount = $state('');
+	let budget = $state<number | undefined>();
+	let divisionId = $state('none');
+	let primaryContactId = $state('none');
+	let otherContactIds = $state<string[]>([]);
+	let approvedOn = $state('');
+	let reference = $state('');
+	let description = $state('');
+	let amountDelta = $state('');
+	let minutesDelta = $state<number | undefined>();
+	let newRate = $state('');
+	let effectiveOn = $state('');
+
+	const chosenOffer = $derived(offers.find((offer) => offer.id === offerId));
+	const contactOptions = $derived(
+		contacts.map((contact) => ({
+			value: contact.id,
+			label: `${contact.first_name} ${contact.last_name}`
+		}))
+	);
+	const formats = $derived(new Intl.NumberFormat(getLocale(), { style: 'currency', currency: 'EUR' }));
+
+	onMount(() => {
+		void load();
+	});
+
+	async function load() {
+		try {
+			const capabilities = await commercialAccess(slug);
+			access = capabilities;
+			[projects, clients, offers] = await Promise.all([
+				listProjects(slug).catch((err) => {
+					if (err?.status === 403) return [];
+					throw err;
+				}),
+				capabilities.clients_read ? listClients(slug) : Promise.resolve([]),
+				capabilities.offers_read ? listOffers(slug) : Promise.resolve([])
+			]);
+		} catch {
+			error = m['commercial.load_error']();
+		} finally {
+			loading = false;
+		}
+	}
+
+	$effect(() => {
+		const selected = projectId;
+		let current = true;
+		terms = undefined;
+		projectAccess = undefined;
+		projectLoading = !!selected;
+		if (selected) {
+			void commercialAccess(slug, selected)
+				.then(async (capabilities) => {
+					if (!current) return;
+					projectAccess = capabilities;
+					if (capabilities.rates_read) {
+						const result = await getTerms(slug, selected);
+						if (current) terms = result;
+					}
+				})
+				.catch((err) => {
+					if (current && err?.status !== 404) error = m['commercial.load_error']();
+				})
+				.finally(() => {
+					if (current) projectLoading = false;
+				});
+		}
+		return () => {
+			current = false;
+		};
+	});
+
+	$effect(() => {
+		const client = chosenOffer?.client_id;
+		let current = true;
+		divisions = [];
+		contacts = [];
+		divisionId = 'none';
+		primaryContactId = 'none';
+		otherContactIds = [];
+		if (client && access?.clients_read) {
+			void Promise.all([listDivisions(slug, client), listContacts(slug, client)])
+				.then(([nextDivisions, nextContacts]) => {
+					if (current) {
+						divisions = nextDivisions;
+						contacts = nextContacts;
+					}
+				})
+				.catch(() => {
+					if (current) error = m['commercial.load_error']();
+				});
+		}
+		return () => {
+			current = false;
+		};
+	});
+
+	async function save(action: () => Promise<void>) {
+		if (pending) return;
+		pending = true;
+		error = '';
+		try {
+			await action();
+		} catch {
+			error = m['commercial.save_error']();
+		} finally {
+			pending = false;
+		}
+	}
+
+	function cents(value: string) {
+		const match = /^(-?)([0-9]{1,9})(?:[.,]([0-9]{1,2}))?$/.exec(value.trim());
+		if (!match) throw new Error('Invalid amount');
+		return (match[1] ? -1 : 1) * (Number(match[2]) * 100 + Number((match[3] ?? '').padEnd(2, '0')));
+	}
+
+	function saveOffer() {
+		void save(async () => {
+			const offer = await addOffer(slug, {
+				client_id: clientId,
+				code,
+				accepted_on: acceptedOn,
+				purchase_order: purchaseOrder
+			});
+			offers = [offer, ...offers];
+			documentOfferId = offer.id;
+			code = '';
+			purchaseOrder = '';
+		});
+	}
+
+	function saveAgreement() {
+		const project = projectId;
+		void save(async () => {
+			await linkAgreement(slug, project, {
+				offer_id: offerId,
+				model,
+				amount_cents: cents(amount),
+				budget_minutes: budget ?? null,
+				division_id: divisionId === 'none' ? null : divisionId,
+				primary_contact_id: primaryContactId === 'none' ? null : primaryContactId,
+				other_contact_ids: otherContactIds.filter((id) => id !== primaryContactId)
+			});
+			terms = await getTerms(slug, project);
+		});
+	}
+
+	function saveChange() {
+		const project = projectId;
+		void save(async () => {
+			await recordChange(slug, project, {
+				approved_on: approvedOn,
+				reference,
+				description,
+				amount_delta_cents: terms?.model === 'fixed' && amountDelta ? cents(amountDelta) : 0,
+				minutes_delta: minutesDelta ?? 0,
+				...(terms?.model === 'hourly' && newRate ? { rate_cents: cents(newRate), effective_on: effectiveOn } : {})
+			});
+			terms = await getTerms(slug, project);
+			reference = '';
+			description = '';
+			amountDelta = '';
+			minutesDelta = undefined;
+			newRate = '';
+			effectiveOn = '';
+		});
+	}
+</script>
+
+<div class="settings-page mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-8 sm:py-10">
+	<SettingsPageHeader title={m['commercial.title']()} />
+	{#if error}<p role="alert" class="text-sm text-destructive">{error}</p>{/if}
+	{#if loading}<p role="status">{m['common.loading']()}</p>{/if}
+
+	{#if access?.offers_read}
+		<SettingsSection title={m['commercial.offers']()}>
+			{#if access.offers_write && clients.some((client) => client.active)}
+				<form
+					class="grid gap-3 sm:grid-cols-2"
+					onsubmit={(e) => {
+						e.preventDefault();
+						saveOffer();
+					}}
+				>
+					<div class="grid gap-1">
+						<label for="offer-customer">{m['commercial.customer']()}</label>
+						<SelectField
+							id="offer-customer"
+							bind:value={clientId}
+							options={clients
+								.filter((client) => client.active)
+								.map((client) => ({ value: client.id, label: client.name }))}
+						/>
+					</div>
+					<div class="grid gap-1">
+						<label for="offer-code">{m['commercial.code']()}</label><Input
+							id="offer-code"
+							bind:value={code}
+							required
+							maxlength={200}
+						/>
+					</div>
+					<div class="grid gap-1">
+						<label for="offer-accepted">{m['commercial.accepted']()}</label><Input
+							id="offer-accepted"
+							type="date"
+							bind:value={acceptedOn}
+							required
+						/>
+					</div>
+					<div class="grid gap-1">
+						<label for="offer-po">{m['commercial.po']()}</label><Input
+							id="offer-po"
+							bind:value={purchaseOrder}
+							maxlength={200}
+						/>
+					</div>
+					<Button type="submit" class="justify-self-start" disabled={pending || !clientId}
+						>{m['commercial.add_offer']()}</Button
+					>
+				</form>
+			{/if}
+			{#if offers.length}
+				<div class="mt-4 grid gap-2">
+					<label for="document-offer">{m['commercial.document_offer']()}</label>
+					<SelectField
+						id="document-offer"
+						bind:value={documentOfferId}
+						options={offers.map((offer) => ({ value: offer.id, label: offer.code }))}
+					/>
+					{#if documentOfferId}
+						{#key documentOfferId}<OfferDocuments
+								{slug}
+								offerId={documentOfferId}
+								writable={access.offers_write}
+							/>{/key}
+					{/if}
+				</div>
+			{:else}
+				<p class="text-sm text-muted-foreground">{m['commercial.no_offers']()}</p>
+			{/if}
+		</SettingsSection>
+	{/if}
+
+	{#if access && projects.length}
+		<SettingsSection title={m['commercial.agreements']()}>
+			<div class="grid gap-2">
+				<label for="commercial-project">{m['commercial.project']()}</label>
+				<SelectField
+					id="commercial-project"
+					bind:value={projectId}
+					disabled={pending}
+					options={projects.map((project) => ({ value: project.id, label: project.name }))}
+				/>
+			</div>
+			{#if projectLoading}
+				<p role="status" class="mt-4">{m['common.loading']()}</p>
+			{:else if projectId && !projectAccess?.rates_read}
+				<p class="mt-4 text-sm text-muted-foreground">{m['commercial.denied']()}</p>
+			{:else if terms}
+				<div class="mt-5 space-y-3">
+					<h3 class="font-medium">{m['commercial.current']()}</h3>
+					<p class="break-words">{terms.offer.code} · {m[`commercial.${terms.model}`]()}</p>
+					<dl class="grid gap-2 text-sm sm:grid-cols-2">
+						<div>
+							<dt>{m['commercial.original']()}</dt>
+							<dd>{formats.format(terms.amount_cents / 100)}</dd>
+						</div>
+						<div>
+							<dt>{m['commercial.current_amount']()}</dt>
+							<dd>{formats.format(terms.current_amount_cents / 100)}</dd>
+						</div>
+						<div>
+							<dt>{m['commercial.original_budget']()}</dt>
+							<dd>{terms.budget_minutes ?? '—'}</dd>
+						</div>
+						<div>
+							<dt>{m['commercial.budget']()}</dt>
+							<dd>{terms.current_budget_minutes ?? '—'}</dd>
+						</div>
+					</dl>
+					{#if projectAccess?.offers_read}
+						<OfferDocuments {slug} offerId={terms.offer_id} {projectId} />
+					{/if}
+					{#if terms.changes.length}
+						<h4 class="font-medium">{m['commercial.history']()}</h4>
+						<ul class="space-y-2">
+							{#each terms.changes as change}
+								<li class="break-words rounded-md border p-3 text-sm">
+									<p class="font-medium">{change.approved_on} · {change.reference}</p>
+									<p>{change.description}</p>
+									{#if change.amount_delta_cents}<p>{formats.format(change.amount_delta_cents / 100)}</p>{/if}
+									{#if change.rate_cents}<p>{formats.format(change.rate_cents / 100)} · {change.effective_on}</p>{/if}
+									{#if change.minutes_delta}<p>{m['commercial.minutes_delta']()} · {change.minutes_delta}</p>{/if}
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</div>
+				{#if projectAccess?.rates_write}
+					<form
+						class="mt-5 grid gap-3 sm:grid-cols-2"
+						onsubmit={(e) => {
+							e.preventDefault();
+							saveChange();
+						}}
+					>
+						<div class="grid gap-1">
+							<label for="change-date">{m['commercial.approved']()}</label><Input
+								id="change-date"
+								type="date"
+								bind:value={approvedOn}
+								required
+							/>
+						</div>
+						<div class="grid gap-1">
+							<label for="change-ref">{m['commercial.reference']()}</label><Input
+								id="change-ref"
+								bind:value={reference}
+								required
+								maxlength={200}
+							/>
+						</div>
+						<div class="grid gap-1 sm:col-span-2">
+							<label for="change-description">{m['commercial.description']()}</label><Input
+								id="change-description"
+								bind:value={description}
+								required
+								maxlength={4000}
+							/>
+						</div>
+						{#if terms.model === 'fixed'}
+							<div class="grid gap-1">
+								<label for="change-amount">{m['commercial.amount_delta']()}</label><Input
+									id="change-amount"
+									inputmode="decimal"
+									bind:value={amountDelta}
+								/>
+							</div>
+						{:else}
+							<div class="grid gap-1">
+								<label for="change-rate">{m['commercial.new_rate']()}</label><Input
+									id="change-rate"
+									inputmode="decimal"
+									bind:value={newRate}
+								/>
+							</div>
+							<div class="grid gap-1">
+								<label for="change-effective">{m['commercial.effective']()}</label><Input
+									id="change-effective"
+									type="date"
+									bind:value={effectiveOn}
+									required={!!newRate}
+								/>
+							</div>
+						{/if}
+						{#if terms.budget_minutes != null}
+							<div class="grid gap-1">
+								<label for="change-minutes">{m['commercial.minutes_delta']()}</label><Input
+									id="change-minutes"
+									type="number"
+									step={1}
+									bind:value={minutesDelta}
+								/>
+							</div>
+						{/if}
+						<Button type="submit" class="justify-self-start" disabled={pending}>{m['commercial.add_change']()}</Button>
+					</form>
+				{/if}
+			{:else if projectId && projectAccess?.rates_write && projectAccess.offers_write && offers.length}
+				<form
+					class="mt-5 grid gap-3 sm:grid-cols-2"
+					onsubmit={(e) => {
+						e.preventDefault();
+						saveAgreement();
+					}}
+				>
+					<div class="grid gap-1">
+						<label for="agreement-offer">{m['commercial.accepted_offer']()}</label><SelectField
+							id="agreement-offer"
+							bind:value={offerId}
+							options={offers.map((offer) => ({ value: offer.id, label: offer.code }))}
+						/>
+					</div>
+					<div class="grid gap-1">
+						<label for="agreement-model">{m['commercial.model']()}</label><SelectField
+							id="agreement-model"
+							bind:value={model}
+							options={[
+								{ value: 'fixed', label: m['commercial.fixed']() },
+								{ value: 'hourly', label: m['commercial.hourly']() }
+							]}
+						/>
+					</div>
+					<div class="grid gap-1">
+						<label for="agreement-amount">{m['commercial.amount']()}</label><Input
+							id="agreement-amount"
+							inputmode="decimal"
+							bind:value={amount}
+							required
+						/>
+					</div>
+					<div class="grid gap-1">
+						<label for="agreement-budget">{m['commercial.budget']()}</label><Input
+							id="agreement-budget"
+							type="number"
+							min={0}
+							step={1}
+							bind:value={budget}
+						/>
+					</div>
+					{#if divisions.length}
+						<div class="grid gap-1">
+							<label for="agreement-division">{m['commercial.division']()}</label><SelectField
+								id="agreement-division"
+								bind:value={divisionId}
+								options={[
+									{ value: 'none', label: m['commercial.none']() },
+									...divisions.map((division) => ({ value: division.id, label: division.name }))
+								]}
+							/>
+						</div>
+					{/if}
+					{#if contacts.length}
+						<div class="grid gap-1">
+							<label for="agreement-contact">{m['commercial.primary_contact']()}</label><SelectField
+								id="agreement-contact"
+								bind:value={primaryContactId}
+								options={[{ value: 'none', label: m['commercial.none']() }, ...contactOptions]}
+							/>
+						</div>
+						<fieldset class="sm:col-span-2">
+							<legend>{m['commercial.other_contacts']()}</legend>
+							{#each contactOptions.filter((option) => option.value !== primaryContactId) as option (option.value)}
+								<label class="flex min-h-11 items-center gap-2">
+									<Checkbox
+										checked={otherContactIds.includes(option.value)}
+										onCheckedChange={(checked) => {
+											otherContactIds = checked
+												? [...otherContactIds, option.value]
+												: otherContactIds.filter((id) => id !== option.value);
+										}}
+									/>
+									{option.label}
+								</label>
+							{/each}
+						</fieldset>
+					{/if}
+					<Button type="submit" class="justify-self-start" disabled={pending || !offerId}
+						>{m['commercial.link']()}</Button
+					>
+				</form>
+			{:else if projectId}
+				<p class="mt-4 text-sm text-muted-foreground">{m['commercial.no_agreement']()}</p>
+			{/if}
+		</SettingsSection>
+	{/if}
+</div>
+<PageTitle parts={[m['commercial.title'](), m['settings.title']()]} />
