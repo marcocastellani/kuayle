@@ -4676,5 +4676,6 @@
 	"clients.last": "姓",
 	"clients.role": "职务",
 	"clients.email": "电子邮件",
-	"clients.phone": "电话号码"
+	"clients.phone": "电话号码",
+	"commercial.document_link_first": "上传文件前，请在项目协议中将报价关联到对应项目。"
 }

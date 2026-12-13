@@ -4676,5 +4676,6 @@
 	"clients.last": "Last name",
 	"clients.role": "Role",
 	"clients.email": "Email",
-	"clients.phone": "Phone"
+	"clients.phone": "Phone",
+	"commercial.document_link_first": "Link the offer to its projects under Project agreements before uploading documents."
 }

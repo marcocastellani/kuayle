@@ -38,6 +38,12 @@ test('an accepted offer supplies distinct fixed and hourly projects', async ({ p
 			return json(offers);
 		}
 		if (path === base + '/commercial/offers/offer/documents/offer') {
+			if (req.method() === 'PUT') {
+				return agreements.size
+					? route.fulfill({ status: 204 })
+					: route.fulfill({ status: 409, json: { error: { code: 'OFFER_NOT_LINKED' } } });
+			}
+			if (!agreements.size) return route.fulfill({ status: 404, json: {} });
 			return route.fulfill({
 				body: 'Fictional PDF',
 				headers: {
@@ -76,9 +82,11 @@ test('an accepted offer supplies distinct fixed and hourly projects', async ({ p
 	await page.getByLabel('Offer code').fill('OF-12');
 	await page.getByLabel('Accepted on').fill('2026-06-01');
 	await page.getByRole('button', { name: 'Add accepted offer' }).click();
-	const downloaded = page.waitForEvent('download');
-	await page.getByRole('button', { name: 'Offer document', exact: true }).click();
-	expect((await downloaded).suggestedFilename()).toBe('Offerta società.pdf');
+	const documents = page.getByRole('combobox', { name: 'Offer documents' }).locator('..');
+	const file = documents.getByLabel('Upload · Offer document', { exact: true });
+	await file.setInputFiles({ name: 'offer.pdf', mimeType: 'application/pdf', buffer: Buffer.from('Fictional PDF') });
+	await file.locator('..').getByRole('button', { name: 'Upload', exact: true }).click();
+	await expect(documents.getByRole('alert')).toHaveText(/Link the offer to its projects/);
 	for (const [project, model, amount] of [
 		['Delivery', 'Fixed price', '15000'],
 		['Support', 'Hourly', '100']
@@ -90,6 +98,11 @@ test('an accepted offer supplies distinct fixed and hourly projects', async ({ p
 		await page.getByRole('button', { name: 'Link agreement' }).click();
 		await expect(page.getByRole('heading', { name: 'Current agreement' })).toBeVisible();
 	}
+	await file.locator('..').getByRole('button', { name: 'Upload', exact: true }).click();
+	await expect(documents.getByRole('status')).toHaveText('Document saved.');
+	const downloaded = page.waitForEvent('download');
+	await documents.getByRole('button', { name: 'Offer document', exact: true }).click();
+	expect((await downloaded).suggestedFilename()).toBe('Offerta società.pdf');
 	expect(agreements.get('fixed')).toMatchObject({ offer_id: 'offer', amount_cents: 1500000, model: 'fixed' });
 	expect(agreements.get('hourly')).toMatchObject({ offer_id: 'offer', amount_cents: 10000, model: 'hourly' });
 });

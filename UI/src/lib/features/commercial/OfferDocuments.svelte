@@ -48,9 +48,12 @@
 			form.reset();
 			failed = false;
 			message = m['commercial.document_saved']();
-		} catch {
+		} catch (error) {
 			failed = true;
-			message = m['commercial.save_error']();
+			message =
+				(error as { error?: { code?: string } } | undefined)?.error?.code === 'OFFER_NOT_LINKED'
+					? m['commercial.document_link_first']()
+					: m['commercial.save_error']();
 		} finally {
 			busy = false;
 		}
@@ -58,6 +61,9 @@
 </script>
 
 <div class="space-y-2">
+	{#if writable && !projectId && message !== m['commercial.document_link_first']()}
+		<p class="text-sm text-muted-foreground">{m['commercial.document_link_first']()}</p>
+	{/if}
 	{#each kinds as kind}
 		{@const title = kind === 'offer' ? m['commercial.offer_document']() : m['commercial.order_document']()}
 		<div class="flex flex-wrap items-center gap-2">

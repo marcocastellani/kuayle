@@ -127,7 +127,11 @@ func TestCommercialClientsHTTP(t *testing.T) {
 		require.Contains(t, request(member, "GET", offers+"?project_id="+delegated.String(), "", 200), "OF-ACCOUNT")
 		request(member, "GET", offers, "", 403)
 		request(member, "POST", projectPath(fixed), scopedOffer, 403)
-		request(owner, "PUT", offers+"/"+offer.ID.String()+"/documents/order", "Not yet scoped", 404)
+		unlinkedDocument := offers + "/" + offer.ID.String() + "/documents/order"
+		require.Contains(t, request(owner, "PUT", unlinkedDocument, "Not yet scoped", 409), "OFFER_NOT_LINKED")
+		request(owner, "GET", unlinkedDocument, "", 404)
+		request(owner, "PUT", offers+"/"+uuid.NewString()+"/documents/order", "Unknown offer", 404)
+		request(member, "PUT", unlinkedDocument, "No workspace offer grant", 403)
 		for _, x := range []struct {
 			id     uuid.UUID
 			model  string

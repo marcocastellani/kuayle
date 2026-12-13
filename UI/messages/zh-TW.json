@@ -4676,5 +4676,6 @@
 	"clients.last": "姓",
 	"clients.role": "職務",
 	"clients.email": "電子郵件",
-	"clients.phone": "電話號碼"
+	"clients.phone": "電話號碼",
+	"commercial.document_link_first": "上傳文件前，請在專案協議中將報價連結至對應的專案。"
 }

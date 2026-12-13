@@ -15,6 +15,7 @@ import (
 )
 
 var ErrCommercialTerms = errors.New("change is incompatible with the commercial agreement")
+var ErrCommercialOfferNotLinked = errors.New("link the offer to a project before uploading documents")
 var ErrCommercialReplay = errors.New("change request ID is already in use")
 
 // Use the same lock as profile changes. Every project operation also checks
@@ -289,6 +290,14 @@ func accessibleOfferDocument(ctx context.Context, tx *sqlx.Tx, ws, offer, scope 
 		return err
 	}
 	if len(projects) == 0 && len(previous) == 0 {
+		if permission == "offers:write" && scope == uuid.Nil {
+			// Only a workspace offer writer can learn that a known offer has no project.
+			var id uuid.UUID
+			if err := tx.GetContext(ctx, &id, `SELECT id FROM commercial_offers WHERE workspace_id=$1 AND id=$2`, ws, offer); err != nil {
+				return err
+			}
+			return ErrCommercialOfferNotLinked
+		}
 		return sql.ErrNoRows
 	}
 	linked := scope == uuid.Nil

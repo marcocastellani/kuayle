@@ -4676,5 +4676,6 @@
 	"clients.last": "Cognome",
 	"clients.role": "Ruolo",
 	"clients.email": "Email",
-	"clients.phone": "Telefono"
+	"clients.phone": "Telefono",
+	"commercial.document_link_first": "Prima di caricare i documenti, collega l’offerta alle commesse nella sezione Accordi delle commesse."
 }

@@ -27,6 +27,8 @@ func NewCommercialHandler(s *service.CommercialService) *CommercialHandler {
 func commercialError(c *echo.Context, err error) error {
 	var pg *pgconn.PgError
 	switch {
+	case errors.Is(err, repository.ErrCommercialOfferNotLinked):
+		return response.Error(c, http.StatusConflict, "OFFER_NOT_LINKED", err.Error())
 	case errors.Is(err, sql.ErrNoRows):
 		return response.NotFound(c, "Commercial resource")
 	case errors.Is(err, service.ErrInvalidCommercial), errors.Is(err, repository.ErrCommercialTerms):
