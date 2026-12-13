@@ -4689,5 +4689,7 @@
 	"commercial.choose_customer": "選擇客戶",
 	"clients.no_divisions": "尚無部門。",
 	"clients.no_contacts": "尚無聯絡人。",
-	"clients.actions_for": "操作："
+	"clients.actions_for": "操作：",
+	"clients.directory_guide": "部門指客戶組織中的一個部門或單位。聯絡人是可以在相關部門或客戶組織中直接聯絡的人員。",
+	"clients.unassigned_contacts": "未分配部門的聯絡人"
 }

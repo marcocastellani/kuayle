@@ -114,7 +114,7 @@
 					<li class="border-b last:border-b-0">
 						<div class="flex flex-wrap items-center justify-between gap-3 p-4">
 							<div class="min-w-0 break-words">
-								<p>{client.name}</p>
+								<p class="font-semibold">{client.name}</p>
 								<p class="text-sm text-muted-foreground">
 									{[client.active ? m['clients.active']() : m['clients.archived'](), client.code, client.vat_number]
 										.filter(Boolean)

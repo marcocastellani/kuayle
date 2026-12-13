@@ -79,7 +79,9 @@ for (const width of [390, 1280]) {
 		await page.getByRole('button', { name: 'Optional details' }).click();
 		await page.getByLabel('Email', { exact: true }).fill('ada@example.test');
 		await page.getByRole('button', { name: 'Save', exact: true }).click();
-		await expect(page.getByText('Ada Demo', { exact: true })).toBeVisible();
+		const finance = page.getByRole('article', { name: 'Finance', exact: true });
+		await expect(finance.getByText('Ada Demo', { exact: true })).toBeVisible();
+		await expect(page.getByText('Ada Demo', { exact: true })).toHaveCount(1);
 		await expect(directory.contacts[0]).toMatchObject({
 			division_id: directory.divisions[0].id,
 			email: 'ada@example.test'
@@ -88,6 +90,14 @@ for (const width of [390, 1280]) {
 		await expect(page.getByLabel('First name')).toHaveValue('Ada');
 		await page.getByRole('button', { name: 'Cancel' }).click();
 		await expect(page.getByLabel('First name')).toBeHidden();
+
+		await addContact.click();
+		await page.getByLabel('First name').fill('Luca');
+		await page.getByLabel('Last name').fill('Test');
+		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		const independent = page.getByRole('region', { name: 'Contacts without a division' });
+		await expect(independent.getByText('Luca Test', { exact: true })).toBeVisible();
+		await expect(finance.getByText('Luca Test', { exact: true })).toHaveCount(0);
 
 		await page.getByRole('button', { name: 'Actions for Acme' }).click();
 		await page.getByRole('menuitem', { name: 'Archive', exact: true }).click();

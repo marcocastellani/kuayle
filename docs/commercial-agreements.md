@@ -8,8 +8,10 @@ local database and apply migrations. Use fictional customers and files.
    profile. Create two projects you can see.
 2. In **Settings → Clients**, create a customer and open **Divisions and
    contacts** on its row. Choose **Add division** or **Add contact** to open
-   that form. A contact needs a first and last name. Choose a division if
-   applicable, and use **Optional details** for role, email or phone. The row's
+   that form. Divisions are customer departments or units. A contact is a person
+   and appears under their division, or under **Contacts without a division**.
+   A contact needs a first and last name. Use **Optional details** for role,
+   email or phone. The row's
    actions menu opens the customer editor for the code, VAT number or notes.
 3. In **Settings → Commercial agreements**, select the first project. Choose
    **New accepted offer**, enter the customer, the acceptance date and code

@@ -4689,5 +4689,7 @@
 	"commercial.choose_customer": "Scegli un cliente",
 	"clients.no_divisions": "Nessuna divisione.",
 	"clients.no_contacts": "Nessun referente.",
-	"clients.actions_for": "Azioni per"
+	"clients.actions_for": "Azioni per",
+	"clients.directory_guide": "Una divisione è un reparto o un’unità del cliente. I referenti sono le persone da contattare nel reparto o direttamente presso il cliente.",
+	"clients.unassigned_contacts": "Referenti senza divisione"
 }

@@ -3,7 +3,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Button } from '$lib/components/ui/button';
 	import * as Collapsible from '$lib/components/ui/collapsible';
-	import { ChevronDown, Plus } from '@lucide/svelte';
+	import { Building2, ChevronDown, Plus, UserRound, UsersRound } from '@lucide/svelte';
 	import SelectField from '$lib/components/shared/SelectField.svelte';
 	import {
 		listDivisions,
@@ -25,6 +25,7 @@
 	let editor = $state<'division' | 'contact' | null>(null);
 	let firstField = $state<HTMLInputElement | null>(null);
 	let returnTo: HTMLElement | null = null;
+	let addContactButton = $state<HTMLButtonElement | null>(null);
 	let detailsOpen = $state(false);
 	const editorBusy = $derived(pending || editor !== null);
 	const blankDivision = () => ({ id: '', name: '', description: '' });
@@ -40,6 +41,16 @@
 	let division = $state<Division>(blankDivision());
 	let contact = $state<Contact>(blankContact());
 	let contactDivision = $state('none');
+
+	const byDivision = $derived.by(() => {
+		const groups = new Map<string | null, Contact[]>([[null, []]]);
+		for (const item of divisions) groups.set(item.id, []);
+		for (const item of contacts) {
+			(groups.get(item.division_id) ?? groups.get(null))?.push(item);
+		}
+		return groups;
+	});
+	const unassigned = $derived(byDivision.get(null) ?? []);
 
 	onMount(async () => {
 		try {
@@ -73,7 +84,7 @@
 		returnTo = null;
 		error = '';
 		await tick();
-		trigger?.focus();
+		(trigger?.isConnected ? trigger : addContactButton)?.focus();
 	}
 
 	async function save(action: () => Promise<void>) {
@@ -115,15 +126,42 @@
 	}
 </script>
 
-<div class="space-y-6 border-t p-4 sm:p-5">
+{#snippet contactRows(items: Contact[])}
+	<ul class="divide-y divide-border">
+		{#each items as item (item.id)}
+			{@const details = [item.role, item.email, item.phone].filter(Boolean).join(' · ')}
+			<li class="flex items-start gap-3 py-2.5">
+				<UserRound class="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+				<div class="min-w-0 flex-1 wrap-anywhere">
+					<p class="text-sm font-medium">{item.first_name} {item.last_name}</p>
+					{#if details}<p class="mt-0.5 text-sm text-muted-foreground">{details}</p>{/if}
+				</div>
+				{#if writable}
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						disabled={editorBusy}
+						aria-label={`${m['clients.edit']()} ${item.first_name} ${item.last_name}`}
+						onclick={(event) => openEditor('contact', event.currentTarget, item)}
+					>
+						{m['clients.edit']()}
+					</Button>
+				{/if}
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
+<div class="space-y-5 border-t bg-muted/20 p-4 sm:p-5">
 	{#if error}<p role="alert" class="text-sm text-destructive">{error}</p>{/if}
 	{#if loading}
 		<p role="status">{m['common.loading']()}</p>
 	{:else}
-		<section class="space-y-3">
-			<div class="flex flex-wrap items-center justify-between gap-2">
-				<h3 class="font-medium">{m['clients.divisions']()}</h3>
-				{#if writable}
+		<div class="space-y-3">
+			<p class="max-w-prose text-sm text-muted-foreground">{m['clients.directory_guide']()}</p>
+			{#if writable}
+				<div class="flex flex-wrap gap-2">
 					<Button
 						type="button"
 						variant="outline"
@@ -132,181 +170,175 @@
 					>
 						<Plus size={16} aria-hidden="true" />{m['clients.add_division']()}
 					</Button>
-				{/if}
-			</div>
-			{#if divisions.length}
-				<ul class="divide-y rounded-md border">
-					{#each divisions as item (item.id)}
-						<li class="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-							<div class="min-w-0 break-words">
-								<p>{item.name}</p>
-								{#if item.description}<p class="text-sm text-muted-foreground">{item.description}</p>{/if}
-							</div>
-							{#if writable}
-								<Button
-									type="button"
-									variant="ghost"
-									disabled={editorBusy}
-									aria-label={`${m['clients.edit']()} ${item.name}`}
-									onclick={(event) => openEditor('division', event.currentTarget, item)}
-								>
-									{m['clients.edit']()}
-								</Button>
-							{/if}
-						</li>
-					{/each}
-				</ul>
-			{:else if editor !== 'division' && !error}
-				<p class="text-sm text-muted-foreground">{m['clients.no_divisions']()}</p>
-			{/if}
-			{#if writable && editor === 'division'}
-				<form
-					class="grid gap-3 rounded-md border p-3 sm:grid-cols-2"
-					onsubmit={(e) => {
-						e.preventDefault();
-						submitDivision();
-					}}
-				>
-					<div class="grid gap-1">
-						<label for="division-name">{m['commercial.division']()}</label>
-						<Input
-							id="division-name"
-							bind:ref={firstField}
-							bind:value={division.name}
-							required
-							maxlength={200}
-							disabled={pending}
-						/>
-					</div>
-					<div class="grid gap-1">
-						<label for="division-description">{m['commercial.description']()}</label>
-						<Input id="division-description" bind:value={division.description} maxlength={4000} disabled={pending} />
-					</div>
-					<div class="flex flex-wrap gap-2 sm:col-span-2">
-						<Button type="submit" disabled={pending || !division.name.trim()}>{m['clients.save']()}</Button>
-						<Button type="button" variant="outline" disabled={pending} onclick={closeEditor}
-							>{m['common.cancel']()}</Button
-						>
-					</div>
-				</form>
-			{/if}
-		</section>
-		<section class="space-y-3 border-t pt-4">
-			<div class="flex flex-wrap items-center justify-between gap-2">
-				<h3 class="font-medium">{m['clients.contacts']()}</h3>
-				{#if writable}
 					<Button
 						type="button"
 						variant="outline"
 						disabled={editorBusy}
+						bind:ref={addContactButton}
 						onclick={(event) => openEditor('contact', event.currentTarget)}
 					>
 						<Plus size={16} aria-hidden="true" />{m['clients.add_contact']()}
 					</Button>
-				{/if}
-			</div>
-			{#if contacts.length}
-				<ul class="divide-y rounded-md border">
-					{#each contacts as item (item.id)}
-						{@const details = [
-							item.role,
-							divisions.find((entry) => entry.id === item.division_id)?.name,
-							item.email,
-							item.phone
-						]
-							.filter(Boolean)
-							.join(' · ')}
-						<li class="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-							<div class="min-w-0 break-words">
-								<p>{item.first_name} {item.last_name}</p>
-								{#if details}<p class="text-sm text-muted-foreground">{details}</p>{/if}
-							</div>
-							{#if writable}
-								<Button
-									type="button"
-									variant="ghost"
-									disabled={editorBusy}
-									aria-label={`${m['clients.edit']()} ${item.first_name} ${item.last_name}`}
-									onclick={(event) => openEditor('contact', event.currentTarget, item)}
-								>
-									{m['clients.edit']()}
-								</Button>
-							{/if}
-						</li>
-					{/each}
-				</ul>
-			{:else if editor !== 'contact' && !error}
-				<p class="text-sm text-muted-foreground">{m['clients.no_contacts']()}</p>
+				</div>
 			{/if}
-			{#if writable && editor === 'contact'}
-				<form
-					class="grid gap-3 rounded-md border p-3 sm:grid-cols-2"
-					onsubmit={(e) => {
-						e.preventDefault();
-						submitContact();
-					}}
-				>
-					<div class="grid gap-1">
-						<label for="contact-first">{m['clients.first']()}</label>
-						<Input
-							id="contact-first"
-							bind:ref={firstField}
-							bind:value={contact.first_name}
-							required
-							maxlength={200}
+		</div>
+
+		{#if writable && editor === 'division'}
+			<form
+				class="grid gap-3 rounded-md border p-3 sm:grid-cols-2"
+				onsubmit={(e) => {
+					e.preventDefault();
+					submitDivision();
+				}}
+			>
+				<div class="grid gap-1">
+					<label for="division-name">{m['commercial.division']()}</label>
+					<Input
+						id="division-name"
+						bind:ref={firstField}
+						bind:value={division.name}
+						required
+						maxlength={200}
+						disabled={pending}
+					/>
+				</div>
+				<div class="grid gap-1">
+					<label for="division-description">{m['commercial.description']()}</label>
+					<Input id="division-description" bind:value={division.description} maxlength={4000} disabled={pending} />
+				</div>
+				<div class="flex flex-wrap gap-2 sm:col-span-2">
+					<Button type="submit" disabled={pending || !division.name.trim()}>{m['clients.save']()}</Button>
+					<Button type="button" variant="outline" disabled={pending} onclick={closeEditor}
+						>{m['common.cancel']()}</Button
+					>
+				</div>
+			</form>
+		{/if}
+		{#if writable && editor === 'contact'}
+			<form
+				class="grid gap-3 rounded-md border p-3 sm:grid-cols-2"
+				onsubmit={(e) => {
+					e.preventDefault();
+					submitContact();
+				}}
+			>
+				<div class="grid gap-1">
+					<label for="contact-first">{m['clients.first']()}</label>
+					<Input
+						id="contact-first"
+						bind:ref={firstField}
+						bind:value={contact.first_name}
+						required
+						maxlength={200}
+						disabled={pending}
+					/>
+				</div>
+				<div class="grid gap-1">
+					<label for="contact-last">{m['clients.last']()}</label>
+					<Input id="contact-last" bind:value={contact.last_name} required maxlength={200} disabled={pending} />
+				</div>
+				{#if divisions.length}
+					<div class="grid gap-1 sm:col-span-2">
+						<label for="contact-division">{m['commercial.division']()}</label>
+						<SelectField
+							id="contact-division"
+							bind:value={contactDivision}
 							disabled={pending}
+							options={[
+								{ value: 'none', label: m['commercial.none']() },
+								...divisions.map((item) => ({ value: item.id, label: item.name }))
+							]}
 						/>
 					</div>
-					<div class="grid gap-1">
-						<label for="contact-last">{m['clients.last']()}</label>
-						<Input id="contact-last" bind:value={contact.last_name} required maxlength={200} disabled={pending} />
-					</div>
-					{#if divisions.length}
+				{/if}
+				<Collapsible.Root bind:open={detailsOpen} class="border-t sm:col-span-2">
+					<Collapsible.Trigger
+						class="flex min-h-11 w-full items-center justify-between gap-3 rounded-md py-2 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring [&[data-state=open]>svg]:rotate-180"
+					>
+						{m['commercial.optional_details']()}
+						<ChevronDown class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+					</Collapsible.Trigger>
+					<Collapsible.Content class="grid gap-3 pb-2 sm:grid-cols-2">
 						<div class="grid gap-1 sm:col-span-2">
-							<label for="contact-division">{m['commercial.division']()}</label>
-							<SelectField
-								id="contact-division"
-								bind:value={contactDivision}
-								disabled={pending}
-								options={[
-									{ value: 'none', label: m['commercial.none']() },
-									...divisions.map((item) => ({ value: item.id, label: item.name }))
-								]}
-							/>
+							<label for="contact-role">{m['clients.role']()}</label>
+							<Input id="contact-role" bind:value={contact.role} maxlength={200} disabled={pending} />
 						</div>
-					{/if}
-					<Collapsible.Root bind:open={detailsOpen} class="border-t sm:col-span-2">
-						<Collapsible.Trigger
-							class="flex min-h-11 w-full items-center justify-between gap-3 rounded-md py-2 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring [&[data-state=open]>svg]:rotate-180"
+						<div class="grid gap-1">
+							<label for="contact-email">{m['clients.email']()}</label>
+							<Input id="contact-email" type="email" bind:value={contact.email} maxlength={254} disabled={pending} />
+						</div>
+						<div class="grid gap-1">
+							<label for="contact-phone">{m['clients.phone']()}</label>
+							<Input id="contact-phone" type="tel" bind:value={contact.phone} maxlength={100} disabled={pending} />
+						</div>
+					</Collapsible.Content>
+				</Collapsible.Root>
+				<div class="flex flex-wrap gap-2 sm:col-span-2">
+					<Button type="submit" disabled={pending || !contact.first_name.trim() || !contact.last_name.trim()}
+						>{m['clients.save']()}</Button
+					>
+					<Button type="button" variant="outline" disabled={pending} onclick={closeEditor}
+						>{m['common.cancel']()}</Button
+					>
+				</div>
+			</form>
+		{/if}
+		<section class="space-y-3" aria-labelledby="directory-divisions">
+			<h3 id="directory-divisions" class="text-sm font-semibold">{m['clients.divisions']()}</h3>
+			{#if divisions.length}
+				<div class="space-y-3">
+					{#each divisions as item (item.id)}
+						{@const people = byDivision.get(item.id) ?? []}
+						<article
+							aria-labelledby={`directory-division-${item.id}`}
+							class="overflow-hidden rounded-lg border border-border"
 						>
-							{m['commercial.optional_details']()}
-							<ChevronDown class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-						</Collapsible.Trigger>
-						<Collapsible.Content class="grid gap-3 pb-2 sm:grid-cols-2">
-							<div class="grid gap-1 sm:col-span-2">
-								<label for="contact-role">{m['clients.role']()}</label>
-								<Input id="contact-role" bind:value={contact.role} maxlength={200} disabled={pending} />
+							<div class="flex items-start gap-3 bg-muted px-3 py-3 sm:px-4">
+								<Building2 class="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+								<div class="min-w-0 flex-1 wrap-anywhere">
+									<h4 id={`directory-division-${item.id}`} class="font-semibold">{item.name}</h4>
+									{#if item.description}<p class="mt-0.5 text-sm text-muted-foreground">{item.description}</p>{/if}
+								</div>
+								{#if writable}
+									<Button
+										type="button"
+										variant="ghost"
+										size="sm"
+										disabled={editorBusy}
+										aria-label={`${m['clients.edit']()} ${item.name}`}
+										onclick={(event) => openEditor('division', event.currentTarget, item)}
+									>
+										{m['clients.edit']()}
+									</Button>
+								{/if}
 							</div>
-							<div class="grid gap-1">
-								<label for="contact-email">{m['clients.email']()}</label>
-								<Input id="contact-email" type="email" bind:value={contact.email} maxlength={254} disabled={pending} />
+							<div class="border-t bg-background px-3 pt-2.5 sm:px-4">
+								<h5 class="text-sm font-medium text-muted-foreground">{m['clients.contacts']()}</h5>
+								{#if people.length}
+									{@render contactRows(people)}
+								{:else}
+									<p class="pb-3 pt-1 text-sm text-muted-foreground">{m['clients.no_contacts']()}</p>
+								{/if}
 							</div>
-							<div class="grid gap-1">
-								<label for="contact-phone">{m['clients.phone']()}</label>
-								<Input id="contact-phone" type="tel" bind:value={contact.phone} maxlength={100} disabled={pending} />
-							</div>
-						</Collapsible.Content>
-					</Collapsible.Root>
-					<div class="flex flex-wrap gap-2 sm:col-span-2">
-						<Button type="submit" disabled={pending || !contact.first_name.trim() || !contact.last_name.trim()}
-							>{m['clients.save']()}</Button
-						>
-						<Button type="button" variant="outline" disabled={pending} onclick={closeEditor}
-							>{m['common.cancel']()}</Button
-						>
-					</div>
-				</form>
+						</article>
+					{/each}
+				</div>
+			{:else if !error}
+				<p class="text-sm text-muted-foreground">{m['clients.no_divisions']()}</p>
 			{/if}
 		</section>
+		{#if unassigned.length || (!contacts.length && !error)}
+			<section class="space-y-2 border-t pt-4" aria-labelledby="directory-unassigned">
+				<h3 id="directory-unassigned" class="flex items-center gap-2 text-sm font-semibold">
+					<UsersRound class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+					{m['clients.unassigned_contacts']()}
+				</h3>
+				{#if unassigned.length}
+					{@render contactRows(unassigned)}
+				{:else}
+					<p class="text-sm text-muted-foreground">{m['clients.no_contacts']()}</p>
+				{/if}
+			</section>
+		{/if}
 	{/if}
 </div>

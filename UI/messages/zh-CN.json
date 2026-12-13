@@ -4689,5 +4689,7 @@
 	"commercial.choose_customer": "选择客户",
 	"clients.no_divisions": "尚无部门。",
 	"clients.no_contacts": "尚无联系人。",
-	"clients.actions_for": "操作："
+	"clients.actions_for": "操作：",
+	"clients.directory_guide": "部门指客户组织中的一个部门或单位。联系人是可以在相关部门或客户组织中直接联系的人员。",
+	"clients.unassigned_contacts": "未分配部门的联系人"
 }

@@ -4689,5 +4689,7 @@
 	"commercial.choose_customer": "Choose a customer",
 	"clients.no_divisions": "No divisions yet.",
 	"clients.no_contacts": "No contacts yet.",
-	"clients.actions_for": "Actions for"
+	"clients.actions_for": "Actions for",
+	"clients.directory_guide": "A division is a department or unit of the customer. Contacts are the people you can reach there or at the customer directly.",
+	"clients.unassigned_contacts": "Contacts without a division"
 }
