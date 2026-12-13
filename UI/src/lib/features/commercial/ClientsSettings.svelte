@@ -9,6 +9,8 @@
 	import { commercialAccess } from '$lib/api/commercial';
 	import { m } from '$lib/features/i18n/messages';
 	import ClientDirectory from './ClientDirectory.svelte';
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
+	import { Ellipsis } from '@lucide/svelte';
 
 	let { slug }: { slug: string } = $props();
 
@@ -130,19 +132,24 @@
 									}}>{m['clients.directory']()}</Button
 								>
 								{#if writable}
-									<Button
-										variant="outline"
-										aria-label={`${m['clients.edit']()} ${client.name}`}
-										disabled={pending}
-										onclick={() => edit(client)}>{m['clients.edit']()}</Button
-									>
-									<Button
-										variant="outline"
-										disabled={pending}
-										aria-label={`${client.active ? m['clients.archive']() : m['clients.reactivate']()} ${client.name}`}
-										onclick={() => save(() => replace({ ...client, active: !client.active }))}
-										>{client.active ? m['clients.archive']() : m['clients.reactivate']()}</Button
-									>
+									<DropdownMenu.Root>
+										<DropdownMenu.Trigger
+											aria-label={`${m['clients.actions_for']()} ${client.name}`}
+											disabled={pending}
+										>
+											{#snippet child({ props })}
+												<Button {...props} type="button" size="icon" variant="outline">
+													<Ellipsis size={18} aria-hidden="true" />
+												</Button>
+											{/snippet}
+										</DropdownMenu.Trigger>
+										<DropdownMenu.Content align="end">
+											<DropdownMenu.Item onclick={() => edit(client)}>{m['clients.edit']()}</DropdownMenu.Item>
+											<DropdownMenu.Item onclick={() => save(() => replace({ ...client, active: !client.active }))}>
+												{client.active ? m['clients.archive']() : m['clients.reactivate']()}
+											</DropdownMenu.Item>
+										</DropdownMenu.Content>
+									</DropdownMenu.Root>
 								{/if}
 							</div>
 						</div>

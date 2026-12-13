@@ -4686,5 +4686,8 @@
 	"commercial.hourly_rate": "小時費率（歐元）",
 	"commercial.choose_project": "選擇專案",
 	"commercial.choose_offer": "選擇報價",
-	"commercial.choose_customer": "選擇客戶"
+	"commercial.choose_customer": "選擇客戶",
+	"clients.no_divisions": "尚無部門。",
+	"clients.no_contacts": "尚無聯絡人。",
+	"clients.actions_for": "操作："
 }

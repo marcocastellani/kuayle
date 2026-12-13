@@ -4686,5 +4686,8 @@
 	"commercial.hourly_rate": "Tariffa oraria (€)",
 	"commercial.choose_project": "Scegli una commessa",
 	"commercial.choose_offer": "Scegli un’offerta",
-	"commercial.choose_customer": "Scegli un cliente"
+	"commercial.choose_customer": "Scegli un cliente",
+	"clients.no_divisions": "Nessuna divisione.",
+	"clients.no_contacts": "Nessun referente.",
+	"clients.actions_for": "Azioni per"
 }

@@ -4686,5 +4686,8 @@
 	"commercial.hourly_rate": "小时费率（欧元）",
 	"commercial.choose_project": "选择项目",
 	"commercial.choose_offer": "选择报价",
-	"commercial.choose_customer": "选择客户"
+	"commercial.choose_customer": "选择客户",
+	"clients.no_divisions": "尚无部门。",
+	"clients.no_contacts": "尚无联系人。",
+	"clients.actions_for": "操作："
 }

@@ -55,17 +55,42 @@ for (const width of [390, 1280]) {
 		await page.getByRole('button', { name: 'Add client' }).click();
 		await expect(page.getByText('Acme', { exact: true })).toBeVisible();
 		await page.getByRole('button', { name: 'Divisions and contacts' }).click();
-		await page.getByRole('textbox', { name: 'Division', exact: true }).fill('Finance');
-		await page.getByRole('button', { name: 'Add division' }).click();
+		await expect(page.getByRole('heading', { name: 'Divisions', exact: true })).toBeVisible();
+		await expect(page.getByRole('textbox', { name: 'Division', exact: true })).toBeHidden();
+		await expect(page.getByLabel('First name')).toBeHidden();
+
+		const addDivision = page.getByRole('button', { name: 'Add division' });
+		await addDivision.click();
+		const divisionName = page.getByRole('textbox', { name: 'Division', exact: true });
+		await expect(divisionName).toBeFocused();
+		await divisionName.fill('Finance');
+		await page.getByRole('button', { name: 'Save', exact: true }).click();
 		await expect(page.getByText('Finance', { exact: true })).toBeVisible();
+		await expect(addDivision).toBeFocused();
+
+		const addContact = page.getByRole('button', { name: 'Add contact' });
+		await addContact.click();
+		await expect(page.getByLabel('First name')).toBeFocused();
+		await expect(page.getByLabel('Email', { exact: true })).toBeHidden();
 		await page.getByLabel('First name').fill('Ada');
 		await page.getByLabel('Last name').fill('Demo');
 		await page.getByRole('combobox', { name: 'Division', exact: true }).click();
 		await page.getByRole('option', { name: 'Finance', exact: true }).click();
-		await page.getByRole('button', { name: 'Add contact' }).click();
+		await page.getByRole('button', { name: 'Optional details' }).click();
+		await page.getByLabel('Email', { exact: true }).fill('ada@example.test');
+		await page.getByRole('button', { name: 'Save', exact: true }).click();
 		await expect(page.getByText('Ada Demo', { exact: true })).toBeVisible();
-		await expect(directory.contacts[0]).toMatchObject({ division_id: directory.divisions[0].id });
-		await page.getByRole('button', { name: 'Archive Acme' }).click();
+		await expect(directory.contacts[0]).toMatchObject({
+			division_id: directory.divisions[0].id,
+			email: 'ada@example.test'
+		});
+		await page.getByRole('button', { name: 'Edit Ada Demo' }).click();
+		await expect(page.getByLabel('First name')).toHaveValue('Ada');
+		await page.getByRole('button', { name: 'Cancel' }).click();
+		await expect(page.getByLabel('First name')).toBeHidden();
+
+		await page.getByRole('button', { name: 'Actions for Acme' }).click();
+		await page.getByRole('menuitem', { name: 'Archive', exact: true }).click();
 		await expect(page.getByText('Archived', { exact: true })).toBeVisible();
 	});
 }
@@ -90,5 +115,5 @@ test('a read-only member sees clients without write controls', async ({ page }) 
 	await page.goto('/studio/settings/clients');
 	await expect(page.getByText('Acme', { exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Add client' })).toHaveCount(0);
-	await expect(page.getByRole('button', { name: 'Archive Acme' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Actions for Acme' })).toHaveCount(0);
 });

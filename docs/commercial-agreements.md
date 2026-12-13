@@ -6,9 +6,11 @@ local database and apply migrations. Use fictional customers and files.
 1. Sign in as the workspace owner. In **Settings → Members**, open your
    management permissions and grant yourself the workspace **Direction**
    profile. Create two projects you can see.
-2. In **Settings → Clients**, create a customer. Use **Divisions and contacts**
-   to add a division and two contacts. Use **Edit** to set the customer code,
-   VAT number or notes.
+2. In **Settings → Clients**, create a customer and open **Divisions and
+   contacts** on its row. Choose **Add division** or **Add contact** to open
+   that form. A contact needs a first and last name. Choose a division if
+   applicable, and use **Optional details** for role, email or phone. The row's
+   actions menu opens the customer editor for the code, VAT number or notes.
 3. In **Settings → Commercial agreements**, select the first project. Choose
    **New accepted offer**, enter the customer, the acceptance date and code
    `OF-DEMO`, then set the fixed price to €10,000. Open **Optional details** to

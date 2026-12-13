@@ -4686,5 +4686,8 @@
 	"commercial.hourly_rate": "Hourly rate (€)",
 	"commercial.choose_project": "Choose a project",
 	"commercial.choose_offer": "Choose an offer",
-	"commercial.choose_customer": "Choose a customer"
+	"commercial.choose_customer": "Choose a customer",
+	"clients.no_divisions": "No divisions yet.",
+	"clients.no_contacts": "No contacts yet.",
+	"clients.actions_for": "Actions for"
 }
