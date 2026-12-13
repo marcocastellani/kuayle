@@ -43,6 +43,7 @@ I ticket sono file nella cartella `issues/`. Scegliere in ordine numerico il pri
 - [Quando si considera inviata l’email al backoffice?](issues/09-segnalazione.md) — L’accettazione del messaggio da parte del server porta la milestone in attesa di conferma. Solo la conferma manuale con data di fatturazione la rende fatturata.
 - [Quale stato mostra il progetto con più milestone?](issues/10-stato-fatturazione.md) — Lo stato commerciale è indipendente da quello operativo. Il riepilogo separa gli importi per stato e dà priorità alle anomalie e alle quote da fatturare.
 - [Chi può vedere ore, importi e costi e autorizzare gli invii?](issues/11-accessi.md) — I profili distinguono accesso operativo, commerciale ed economico. Invio e conferma sono permessi separati. Anche i totali rispettano i vincoli sui dati riservati.
+- [Come si passa dalla card al foglio ore personale?](issues/12-viste-ore.md) — La cella del giorno apre le sessioni personali. Stime, consuntivi complessivi e residui rimangono sulla card.
 
 ## Not yet specified
 
