@@ -6,13 +6,15 @@ Label: wayfinder:map
 
 Arrivare a una specifica condivisa per controllare ore, costi e margine delle commesse Kuayle a corpo e a consumo, dall’offerta accettata alla conferma manuale della fatturazione dopo la richiesta al backoffice commerciale. Comprendere anche il controllo delle ore e dei costi dei progetti interni.
 
+[Piano di implementazione incrementale](piano-implementazione.md) · Dipendenze, prove di accettazione e rilascio.
+
 ## Notes
 
 Il perimetro concordato comprende i seguenti risultati verificabili.
 
 - Ogni membro autorizzato può leggere sulla card la stima iniziale in ore, il consuntivo e il residuo. Per una card padre può confrontare i dati propri con il consolidato dell’intero sottoalbero.
 - Card e foglio ore personale, nelle viste settimanale e mensile, aggiornano lo stesso registro. Rettificare una registrazione in una vista deve aggiornare l’altra senza duplicare le ore.
-- Il progetto identifica un cliente oppure è interno. Ha una stima distinta dal totale delle card. Occorre definire quali date e informazioni sul responsabile siano obbligatorie. Le dashboard consentono di riconciliare il dettaglio con i totali.
+- Il progetto identifica un cliente oppure è interno. Ha una stima distinta dal totale delle card. Le date e i responsabili seguono le [regole di anagrafica](issues/02-anagrafica.md). Le dashboard consentono di riconciliare il dettaglio con i totali.
 - I ruoli abilitati possono confrontare valore dell’offerta, costo del lavoro e margine in euro e in percentuale, compresa la previsione aggiornata a completamento. La visibilità delle ore non implica l’accesso agli importi.
 - La card collegata a una milestone, quando completata, la rende da fatturare. Una persona autorizzata avvia esplicitamente l’invio email da Kuayle. Per ogni milestone occorre poter verificare data, autore ed esito del tentativo e riconoscere lo stato del progetto anche in caso di fatturazione parziale.
 
