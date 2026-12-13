@@ -123,8 +123,10 @@ func TestPrivateTeamsHTTPAndPAT(t *testing.T) {
 	base := "/api/workspaces/" + ws.String()
 	t.Run("management grants require an interactive owner", func(t *testing.T) {
 		path := base + "/members/" + member.String() + "/management/timesheets"
-		for _, token := range []string{adminJWT, memberJWT, guestJWT, pat(owner, domain.TokenScopes(), nil)} {
+		for _, token := range []string{adminJWT, memberJWT, guestJWT, jwt(outsider), pat(owner, domain.TokenScopes(), nil)} {
 			doRequest(t, token, "PUT", path, "", http.StatusForbidden)
+			doRequest(t, token, "DELETE", path, "", http.StatusForbidden)
+			doRequest(t, token, "GET", base+"/management/history", "", http.StatusForbidden)
 		}
 	})
 	t.Run("owner grants and revokes once with history", func(t *testing.T) {

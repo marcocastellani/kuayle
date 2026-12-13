@@ -1702,8 +1702,9 @@ Both operations are idempotent and return 204. Supply `?project_id=<uuid>`
 for `pm` and `account`. Workspace profiles are `direction`, `backoffice`,
 `commercial`, `personnel`, `timesheets`, `send` and `confirm`. Profiles add
 permissions together. The owner can read changes in order with
-`GET /api/workspaces/:slug/management/history`. Removal of a project or
-membership and demotion to Guest revoke related profiles. Automatic
+`GET /api/workspaces/:slug/management/history`. Team exceptions record the team,
+previous role and next role, with null profile and grant fields. Removal
+of a project or membership and demotion to Guest revoke related profiles. Automatic
 deletions outside a role change can have a null actor. Downgrading 221
 drops grants and history. Back them up before a downgrade.
 

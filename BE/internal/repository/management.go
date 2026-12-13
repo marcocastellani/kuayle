@@ -70,7 +70,7 @@ func (r *WorkspaceRepository) ManagementHistory(ctx context.Context, ws uuid.UUI
 		return nil, err
 	}
 	changes := []domain.ManagementChange{}
-	err = tx.SelectContext(ctx, &changes, `SELECT user_id,profile,project_id,actor_id,granted,changed_at FROM management_history WHERE workspace_id=$1 ORDER BY id`, ws)
+	err = tx.SelectContext(ctx, &changes, `SELECT user_id,profile,project_id,team_id,previous_role,next_role,actor_id,granted,changed_at FROM management_history WHERE workspace_id=$1 ORDER BY id`, ws)
 	return changes, err
 }
 

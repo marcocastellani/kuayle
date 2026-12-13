@@ -59,9 +59,13 @@ export type ManagementGrant = { user_id: string } & (
 	| { profile: 'timesheets' | 'personnel' | 'commercial' | 'send' | 'confirm' | 'backoffice' | 'direction'; project_id: null }
 );
 
-export type ManagementChange = ManagementGrant & {
+export type ManagementChange = (
+	| (ManagementGrant & { granted: boolean; team_id: null })
+	| { user_id: string; profile: null; project_id: null; granted: null; team_id: string }
+) & {
+	previous_role: string | null;
+	next_role: string | null;
 	actor_id: string | null;
-	granted: boolean;
 	changed_at: string;
 };
 

@@ -1,5 +1,7 @@
 package domain
 
+import "slices"
+
 type PermissionGroup struct {
 	Area        string           `json:"area"`
 	Permissions []PermissionInfo `json:"permissions"`
@@ -74,10 +76,10 @@ var PermissionGroups = []PermissionGroup{
 // PermissionGroups excludes them from both custom role templates and PATs.
 // "member" is derived from the effective built-in role, never assigned.
 var managementProfiles = map[string][]string{
-	"work:read":         {"member"},
-	"budget:read":       {"member"},
+	"work:read":         {"member", "pm", "account", "backoffice", "direction"},
+	"budget:read":       {"member", "pm", "account", "backoffice", "direction"},
 	"budget:write":      {"pm", "direction"},
-	"clients:read":      {"member"},
+	"clients:read":      {"member", "pm", "account", "backoffice", "direction"},
 	"clients:write":     {"account", "backoffice", "direction"},
 	"offers:read":       {"pm", "account", "commercial", "backoffice", "direction"},
 	"offers:write":      {"account", "commercial", "backoffice", "direction"},
@@ -108,5 +110,5 @@ func ManagementProfiles(permission string, project bool) []string {
 			return nil
 		}
 	}
-	return managementProfiles[permission]
+	return slices.Clone(managementProfiles[permission])
 }
