@@ -168,6 +168,7 @@ test('members have no role administration controls', async ({ page }) => {
 	await expect(page.getByText(member.email, { exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Create role' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: /Team roles/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /Management permissions/ })).toHaveCount(0);
 	await expect(page.getByRole('combobox', { name: 'Role Ann Rivera' })).toHaveCount(0);
 });
 
@@ -224,4 +225,129 @@ test('team role dialog keeps its controls reachable after retry and with long te
 	await expect(focused).toBeInViewport();
 	await focused.press('Enter');
 	await expect(trigger).toBeFocused();
+});
+
+for (const width of [390, 1280]) {
+	test(`management permissions are scoped and audited at ${width}px`, async ({ page }, testInfo) => {
+		await mockRoles(page);
+		const history: object[] = [];
+		let fail = true;
+		await page.route('**/studio/projects', (route) =>
+			route.fulfill({
+				json: [
+					{ id: 'a', name: 'Alpha' },
+					{ id: 'b', name: 'Beta' }
+				]
+			})
+		);
+		await page.route('**/management/history', (route) => route.fulfill({ json: history }));
+		await page.route('**/members/ann/management/**', (route) => {
+			if (fail) {
+				fail = false;
+				return route.fulfill({ status: 403, json: { error: { message: 'Access denied' } } });
+			}
+			const url = new URL(route.request().url());
+			history.push({
+				user_id: 'ann',
+				actor_id: 'lee',
+				changed_at: '2026-03-11T12:30:00Z',
+				profile: url.pathname.split('/').pop(),
+				project_id: url.searchParams.get('project_id'),
+				granted: route.request().method() === 'PUT',
+				team_id: null
+			});
+			return route.fulfill({ status: 204 });
+		});
+		await page.setViewportSize({ width, height: 800 });
+		await page.goto('/studio/settings/members');
+		const trigger = page.getByRole('button', { name: 'Management permissions Ann Rivera' });
+		await expect(trigger).toBeVisible();
+		await trigger.press('Enter');
+		const dialog = page.getByRole('dialog');
+		const send = dialog.getByRole('button', { name: 'Assign Send billing requests' });
+		await send.press('Enter');
+		await expect(dialog.getByRole('alert')).toContainText('Access denied');
+		await send.click();
+		await expect(dialog.getByRole('button', { name: 'Revoke Send billing requests' })).toBeVisible();
+		await expect(dialog.getByRole('button', { name: 'Assign Confirm billing' })).toBeVisible();
+		const project = dialog.getByRole('combobox', { name: 'Project', exact: true });
+		await project.click();
+		await page.getByRole('option', { name: 'Alpha' }).click();
+		const pm = dialog.getByRole('button', { name: 'Assign Project manager' });
+		await pm.click();
+		await expect(dialog.getByRole('button', { name: 'Revoke Project manager' })).toBeVisible();
+		await page.screenshot({ path: testInfo.outputPath('permissions.png'), animations: 'disabled' });
+		expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+		await project.click();
+		await page.getByRole('option', { name: 'Beta' }).click();
+		await expect(pm).toBeVisible();
+		await dialog.getByRole('button', { name: 'Revoke Send billing requests' }).click();
+		await expect(send).toBeVisible();
+		expect(history).toMatchObject([
+			{ profile: 'send', granted: true, project_id: null },
+			{ profile: 'pm', granted: true, project_id: 'a' },
+			{ profile: 'send', granted: false, project_id: null }
+		]);
+		await dialog.getByRole('tab', { name: 'History' }).click();
+		await expect(dialog.getByText(/Alpha/)).toBeVisible();
+		await expect(dialog.getByText(/Lee Chan/)).toHaveCount(3);
+		await dialog.press('Escape');
+		await expect(trigger).toBeFocused();
+	});
+}
+
+test('owner can retry loading permissions and review only the selected member in Italian', async ({
+	page
+}, testInfo) => {
+	await mockRoles(page);
+	await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'it'));
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.route('**/studio/projects', (route) => route.fulfill({ json: [{ id: 'a', name: 'Portale clienti' }] }));
+	const common = { actor_id: 'lee', changed_at: '2026-03-11T12:30:00Z', granted: true, team_id: null };
+	await page.route('**/management/history', (route) =>
+		route.fulfill({
+			json: [
+				{ ...common, user_id: 'lee', profile: 'personnel', project_id: null },
+				{ ...common, user_id: 'ann', profile: 'timesheets', project_id: null },
+				{ ...common, user_id: 'ann', profile: 'pm', project_id: 'a' },
+				{
+					...common,
+					user_id: 'ann',
+					profile: null,
+					project_id: null,
+					team_id: 'eng',
+					previous_role: null,
+					next_role: 'guest',
+					granted: null
+				}
+			]
+		})
+	);
+	await page.route('**/management/history', (route) => route.fulfill({ status: 503, json: {} }), { times: 1 });
+	await page.goto('/studio/settings/members');
+	await page.getByRole('button', { name: 'Permessi gestionali Ann Rivera' }).click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByRole('alert')).toBeVisible();
+	await dialog.getByRole('button', { name: 'Riprova' }).click();
+	await expect(dialog.getByRole('button', { name: 'Assegna Costi del personale' })).toBeVisible();
+	await dialog.getByRole('combobox', { name: 'Progetto' }).click();
+	await page.getByRole('option', { name: 'Portale clienti' }).click();
+	await expect(dialog.getByRole('button', { name: 'Revoca Responsabile di progetto' })).toBeVisible();
+	await dialog.screenshot({ path: testInfo.outputPath('permessi.png'), animations: 'disabled' });
+	await dialog.getByRole('tab', { name: 'Cronologia' }).click();
+	await expect(dialog.getByRole('listitem')).toHaveCount(3);
+	await expect(dialog.getByRole('listitem').first()).toContainText('Engineering');
+	await expect(dialog.getByRole('tabpanel', { name: 'Cronologia' }).getByText(/Costi del personale/)).toHaveCount(0);
+	await dialog.screenshot({ path: testInfo.outputPath('cronologia.png'), animations: 'disabled' });
+});
+
+test('guests have read-only history and no assignment actions', async ({ page }) => {
+	await mockRoles(page);
+	await page.route('**/studio/members', (route) => route.fulfill({ json: [{ ...member, role: 'guest' }] }));
+	await page.goto('/studio/settings/members');
+	await page.getByRole('button', { name: 'Management permissions Ann Rivera' }).click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByRole('tab', { name: 'Permissions' })).toBeDisabled();
+	await expect(dialog.getByText('No changes recorded yet.')).toBeVisible();
+	await expect(dialog.getByRole('button', { name: /Assign|Revoke/ })).toHaveCount(0);
 });

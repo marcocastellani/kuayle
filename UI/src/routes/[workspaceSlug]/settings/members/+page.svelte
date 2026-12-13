@@ -22,6 +22,7 @@
 	import { listRoles, type WorkspaceRole } from '$lib/api/workspace-roles';
 	import { isBuiltinRole, roleName } from '$lib/features/workspaces/role-name';
 	import RoleEditor from '$lib/features/workspaces/RoleEditor.svelte';
+	import ManagementPermissions from '$lib/features/workspaces/ManagementPermissions.svelte';
 	import MemberTeamRoles from '$lib/features/workspaces/MemberTeamRoles.svelte';
 	import { appToast } from '$lib/features/toast/toast';
 	import { m, getLocale } from '$lib/features/i18n/messages';
@@ -61,6 +62,7 @@
 	let rolesFailed = $state(false);
 	let roleRequest = 0;
 	let editor = $state<WorkspaceRole | 'create'>();
+	let managementMember = $state<WorkspaceMember>();
 	let teamMember = $state<WorkspaceMember>();
 	let changingMember = $state('');
 	let trigger: HTMLElement | null = null;
@@ -74,6 +76,7 @@
 		roles = [];
 		editor = undefined;
 		teamMember = undefined;
+		managementMember = undefined;
 		if (owner) void reloadRoles(workspace);
 	});
 
@@ -98,6 +101,7 @@
 	function closeDialog() {
 		editor = undefined;
 		teamMember = undefined;
+		managementMember = undefined;
 		requestAnimationFrame(() => (trigger?.isConnected ? trigger : createButton)?.focus());
 	}
 
@@ -270,6 +274,14 @@
 							</div>
 						</div>
 						<div class="flex max-w-full flex-wrap items-center gap-2 [&_[data-slot=select-trigger]]:max-w-full [&_[data-slot=select-value]]:block [&_[data-slot=select-value]]:truncate">
+							{#if owner}
+								<Button variant="outline" size="sm"
+									aria-label={m['settings.management.title']() + ' ' + (member.name || member.email)}
+									disabled={!!changingMember}
+									onclick={(e) => { trigger = e.currentTarget; managementMember = member; }}>
+									{m['settings.management.title']()}
+								</Button>
+							{/if}
 							{#if member.role === 'owner' || !canManageMembers}
 								<span class="text-sm text-muted-foreground">{roleName(member.role, member.role_name)}</span>
 							{:else}
@@ -330,6 +342,9 @@
 			{/if}
 		</section>
 		{#if editor}<RoleEditor {slug} {roles} role={editor === 'create' ? undefined : editor} onchanged={refreshRoles} onclose={closeDialog} />{/if}
+		{#if managementMember}
+			<ManagementPermissions {slug} {members} {roles} member={managementMember} onclose={closeDialog} />
+		{/if}
 		{#if teamMember}<MemberTeamRoles {slug} member={teamMember} options={roleOptions} onchanged={refreshRoles} onclose={closeDialog} />{/if}
 	{/if}
 
