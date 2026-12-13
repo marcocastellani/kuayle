@@ -351,3 +351,71 @@ test('guests have read-only history and no assignment actions', async ({ page })
 	await expect(dialog.getByText('No changes recorded yet.')).toBeVisible();
 	await expect(dialog.getByRole('button', { name: /Assign|Revoke/ })).toHaveCount(0);
 });
+
+test('billing rights included in other profiles remain visible after a direct revocation', async ({ page }) => {
+	await mockRoles(page);
+	const event = {
+		actor_id: 'lee',
+		user_id: 'ann',
+		changed_at: '2026-03-11T12:30:00Z',
+		project_id: null,
+		team_id: null
+	};
+	await page.route('**/management/history', (route) =>
+		route.fulfill({
+			json: [
+				{ ...event, profile: 'backoffice', granted: true },
+				{ ...event, profile: 'send', granted: true },
+				{ ...event, profile: 'send', granted: false }
+			]
+		})
+	);
+	await page.goto('/studio/settings/members');
+	await page.getByRole('button', { name: 'Management permissions Ann Rivera' }).click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByRole('button', { name: 'Assign Send billing requests' })).toBeVisible();
+	const backOffice = dialog.getByRole('listitem').filter({ hasText: 'Back office' });
+	await expect(backOffice).toContainText('Send billing requests');
+	await expect(backOffice).toContainText('Confirm billing');
+});
+
+test('a pending management change keeps the dialog open through Escape and outside clicks', async ({ page }) => {
+	await mockRoles(page);
+	let release!: () => void;
+	const pending = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route('**/members/ann/management/send', async (route) => {
+		await pending;
+		await route.fulfill({ status: 403, json: { error: { message: 'Access denied' } } });
+	});
+	await page.goto('/studio/settings/members');
+	const trigger = page.getByRole('button', { name: 'Management permissions Ann Rivera' });
+	await trigger.click();
+	const dialog = page.getByRole('dialog');
+	const send = dialog.getByRole('button', { name: 'Assign Send billing requests' });
+	await send.click();
+	try {
+		await expect(send).toBeDisabled();
+		await page.keyboard.press('Escape');
+		await page.mouse.click(4, 4);
+		await expect(dialog).toBeVisible();
+	} finally {
+		release();
+	}
+	await expect(dialog.getByRole('alert')).toContainText('Access denied');
+	await page.keyboard.press('Escape');
+	await expect(trigger).toBeFocused();
+	await trigger.click();
+	await expect(send).toBeEnabled();
+});
+
+test('management tabs have touch targets at phone width', async ({ page }) => {
+	await mockRoles(page);
+	await page.setViewportSize({ width: 390, height: 700 });
+	await page.goto('/studio/settings/members');
+	await page.getByRole('button', { name: 'Management permissions Ann Rivera' }).click();
+	const tab = page.getByRole('tab', { name: 'History' });
+	await expect(tab).toBeVisible();
+	await expect.poll(async () => (await tab.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+});

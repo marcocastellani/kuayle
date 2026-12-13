@@ -113,7 +113,14 @@
 	<li class="flex items-center justify-between gap-3 py-1.5">
 		<span class="flex min-w-0 items-center gap-2">
 			{#if active}<Check class="size-4 shrink-0 text-primary" aria-hidden="true" />{/if}
-			{title}
+			<span>
+				{title}
+				{#if grant.profile === 'direction' || grant.profile === 'backoffice'}
+					<span class="block text-xs text-muted-foreground">{profileName('send')} · {profileName('confirm')}</span>
+				{:else if grant.project_id}
+					<span class="block text-xs text-muted-foreground">{profileName('send')}</span>
+				{/if}
+			</span>
 		</span>
 		<Button
 			variant={active ? 'secondary' : 'outline'}
@@ -135,6 +142,8 @@
 	<Dialog.Content
 		class="settings-dialog settings-page top-[5dvh] flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-lg"
 		showCloseButton={!busy}
+		interactOutsideBehavior={busy ? 'ignore' : 'close'}
+		escapeKeydownBehavior={busy ? 'ignore' : 'close'}
 	>
 		<Dialog.Header class="pr-7">
 			<Dialog.Title>{m['settings.management.title']()}</Dialog.Title>
@@ -147,7 +156,7 @@
 			<Button variant="outline" onclick={load}>{m['settings.tokens.retry']()}</Button>
 		{:else}
 			<Tabs.Root value={guest ? 'history' : 'permissions'} class="min-h-0">
-				<Tabs.List class="w-full shrink-0 max-md:min-h-12">
+				<Tabs.List class="mobile-touch-targets w-full shrink-0 max-md:min-h-[52px] pointer-coarse:min-h-[52px]">
 					<Tabs.Trigger value="permissions" disabled={guest}>{m['settings.tokens.permissions']()}</Tabs.Trigger>
 					<Tabs.Trigger value="history">{m['settings.backups.history']()}</Tabs.Trigger>
 				</Tabs.List>
