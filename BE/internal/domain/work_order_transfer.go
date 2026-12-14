@@ -42,6 +42,14 @@ type WorkOrderTransferCard struct {
 	RemainingMinutes   int64               `json:"remaining_minutes"`
 }
 
+// WorkOrderTransferSkip is a selected card already on the destination: it is
+// left unchanged and gets no history row.
+type WorkOrderTransferSkip struct {
+	CardID     uuid.UUID `json:"card_id"`
+	Identifier string    `json:"identifier"`
+	Title      string    `json:"title"`
+}
+
 // WorkOrderTransferPlan is both the preview and the applied result.
 // CommitmentMinutes is what the destination takes on: the moved hours plus the
 // planned remainder of open cards. OverrunMinutes is the destination's
@@ -50,6 +58,7 @@ type WorkOrderTransferPlan struct {
 	Destination        WorkOrderReference      `json:"destination"`
 	Mode               WorkOrderTransferMode   `json:"mode"`
 	Cards              []WorkOrderTransferCard `json:"cards"`
+	Skipped            []WorkOrderTransferSkip `json:"skipped"`
 	TransferredMinutes int64                   `json:"transferred_minutes"`
 	RetainedMinutes    int64                   `json:"retained_minutes"`
 	RemainingMinutes   int64                   `json:"remaining_minutes"`

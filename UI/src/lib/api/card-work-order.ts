@@ -37,10 +37,18 @@ export interface WorkOrderTransferCard {
 	remaining_minutes: number;
 }
 
+/** A selected card already on the destination: left unchanged. */
+export interface WorkOrderTransferSkip {
+	card_id: string;
+	identifier: string;
+	title: string;
+}
+
 export interface WorkOrderTransferPlan {
 	destination: WorkOrderReference;
 	mode: WorkOrderTransferMode;
 	cards: WorkOrderTransferCard[];
+	skipped: WorkOrderTransferSkip[];
 	transferred_minutes: number;
 	retained_minutes: number;
 	remaining_minutes: number;

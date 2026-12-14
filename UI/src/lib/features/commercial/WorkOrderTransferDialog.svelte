@@ -194,6 +194,18 @@
 						</Table.Row>
 					</Table.Footer>
 				</Table.Root>
+				{#if plan.skipped?.length}
+					<Alert.Root role="status">
+						<Alert.Title>{m['work_order_transfer.skipped']({ code: plan.destination.code, n: plan.skipped.length })}</Alert.Title>
+						<Alert.Description>
+							<ul>
+								{#each plan.skipped as card (card.card_id)}
+									<li><span class="font-medium">{card.identifier}</span> {card.title}</li>
+								{/each}
+							</ul>
+						</Alert.Description>
+					</Alert.Root>
+				{/if}
 				{#if needsConfirmation}
 					<Alert.Root variant="destructive" role="alert">
 						<Alert.Title>{m['work_order_transfer.overrun_title']()}</Alert.Title>

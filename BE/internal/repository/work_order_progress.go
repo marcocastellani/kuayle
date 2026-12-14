@@ -63,6 +63,8 @@ func populateWorkOrderProgress(ctx context.Context, tx *sqlx.Tx, workspace uuid.
 		order.ConsumedMinutes = &total.Consumed
 		order.PlannedMinutes = &total.Planned
 		order.BudgetStatus = domain.BudgetConsumptionStatus(total.Consumed, order.BudgetMinutes)
+		// Rows read without rate access carry no amount, so no value either.
+		order.ValueCents = workOrderRevenue(*order, total.Consumed)
 		if order.BudgetMinutes != nil {
 			available := *order.BudgetMinutes - total.Consumed - total.Planned
 			order.AvailableMinutes = &available

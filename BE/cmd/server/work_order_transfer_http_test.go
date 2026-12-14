@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -115,4 +116,44 @@ func TestWorkOrderBulkAssignmentRequiresCumulativeConfirmationAndIsAtomic(t *tes
 		require.Contains(t, f.call(f.owner, "POST", path+"/time-entries", entry, 201), order.String())
 	}
 	require.Contains(t, f.call(f.owner, "GET", f.path("work-orders/"+order.String()), "", 200), `"consumed_minutes":150`)
+}
+
+// A selection may mix waiting cards with cards already on the destination:
+// those are reported as skipped and left untouched, the others move. Only a
+// selection made entirely of cards already there is refused.
+func TestWorkOrderBulkAssignmentSkipsCardsAlreadyOnTheDestination(t *testing.T) {
+	f := newTimeHTTPFixture(t)
+	order := f.addOrder(f.project, "TARGET")
+	batch := f.path("projects/" + f.project.String() + "/work-order-transfers")
+	already := f.addCard(f.team, &f.project, 1)
+	waiting := []uuid.UUID{f.addCard(f.team, &f.project, 2), f.addCard(f.team, &f.project, 3)}
+	f.db.MustExec(`UPDATE issue_records SET work_order_id=$2 WHERE id=$1`, already, order)
+	history := func(card uuid.UUID) string {
+		return f.call(f.owner, "GET", f.path("cards/"+card.String()+"/work-order-transfers"), "", 200)
+	}
+
+	preview := f.call(f.owner, "POST", batch, transferBody(t, append(waiting, already), order, "remaining", true, false), 200)
+	var plan struct {
+		Cards   []struct{ CardID uuid.UUID `json:"card_id"` } `json:"cards"`
+		Skipped []struct {
+			CardID     uuid.UUID `json:"card_id"`
+			Identifier string    `json:"identifier"`
+		} `json:"skipped"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(preview), &plan))
+	require.Len(t, plan.Cards, 2)
+	require.Len(t, plan.Skipped, 1)
+	require.Equal(t, already, plan.Skipped[0].CardID)
+	require.NotEmpty(t, plan.Skipped[0].Identifier)
+
+	applied := f.call(f.owner, "POST", batch, transferBody(t, append(waiting, already), order, "remaining", false, false), 200)
+	require.Contains(t, applied, `"applied":true`)
+	for _, card := range waiting {
+		require.Contains(t, f.call(f.owner, "GET", f.path("cards/"+card.String()+"/work-order"), "", 200), "TARGET")
+		require.Contains(t, history(card), "TARGET")
+	}
+	require.Equal(t, "[]", strings.TrimSpace(history(already)), "a skipped card gets no history row")
+
+	result := f.call(f.owner, "POST", batch, transferBody(t, append(waiting, already), order, "remaining", false, false), 409)
+	require.Contains(t, result, "WORK_ORDER_ALREADY_ASSIGNED")
 }

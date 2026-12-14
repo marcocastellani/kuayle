@@ -9,7 +9,7 @@ const status = {
 	id: 'todo-one', team_id: team.id, name: 'Todo', slug: 'todo',
 	category: 'unstarted', position: 0, is_default: true
 };
-const issues = ['Assigned card', 'Waiting card'].map((title, i) => ({
+const issues = ['Assigned card', 'Waiting card', 'Card already moved'].map((title, i) => ({
 	id: 'card-' + i, team_id: team.id, project_id: project.id, identifier: 'DEL-' + (i + 1),
 	title, status_id: status.id, status: 'todo', priority: 2, sort_order: i * 1000, created_at: now, updated_at: now
 }));
@@ -68,7 +68,9 @@ async function mockTransfers(page: Page) {
 				cards: [
 					{ card_id: 'card-0', identifier: 'DEL-1', title: 'Assigned card', source, transferred_minutes: unbilled ? 480 : 0, retained_minutes: unbilled ? 240 : 720, remaining_minutes: 480 },
 					{ card_id: 'card-1', identifier: 'DEL-2', title: 'Waiting card', source: null, transferred_minutes: 0, retained_minutes: 0, remaining_minutes: 300 }
-				],
+				].filter((card) => body.card_ids.includes(card.card_id)),
+				// DEL-3 already sits on the destination: the server skips it.
+				skipped: body.card_ids.includes('card-2') ? [{ card_id: 'card-2', identifier: 'DEL-3', title: 'Card already moved' }] : [],
 				transferred_minutes: unbilled ? 480 : 0, retained_minutes: unbilled ? 240 : 720, remaining_minutes: 780,
 				commitment_minutes: unbilled ? 1260 : 780, available_minutes: 600, overrun_minutes: unbilled ? 660 : 180
 			};
@@ -146,4 +148,30 @@ test('a card moves from its current work order, which it does not offer as a des
 	await expect(dialog).toHaveCount(0);
 	await expect(section.getByRole('link', { name: 'COM-2', exact: true })).toBeVisible();
 	expect(requests.filter((body) => !body.preview).map((body) => body.card_ids)).toEqual([['card-0']]);
+});
+
+test('cards already on the destination are listed as skipped and the others still move', async ({ page }) => {
+	const requests = await mockTransfers(page);
+	await page.goto('/studio/teams/' + team.id);
+	await page.getByRole('checkbox', { name: 'DEL-2', exact: true }).click();
+	await page.getByRole('checkbox', { name: 'DEL-3', exact: true }).click();
+
+	await page.getByRole('button', { name: 'Change work order', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Change work order' });
+	await dialog.getByRole('combobox', { name: 'Destination work order', exact: true }).click();
+	await page.getByRole('option', { name: 'COM-2 · COM-2', exact: true }).click();
+	await dialog.getByRole('radio', { name: 'Only remaining work' }).click();
+
+	const preview = dialog.getByRole('table', { name: 'Transfer preview' });
+	await expect(preview.getByRole('row', { name: /DEL-2.*No work order.*5 hr/ })).toBeVisible();
+	await expect(preview.getByRole('row', { name: /DEL-3/ })).toHaveCount(0);
+	const skipped = dialog.getByRole('status');
+	await expect(skipped).toContainText('Already on COM-2 and skipped: 1');
+	await expect(skipped.getByRole('listitem')).toHaveText(['DEL-3 Card already moved']);
+
+	await dialog.getByRole('checkbox', { name: /Confirm the overrun/ }).click();
+	await dialog.getByRole('button', { name: 'Transfer', exact: true }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(page.getByText('Cards moved to COM-2. Already there and skipped: 1.')).toBeVisible();
+	expect(requests.filter((body) => !body.preview).map((body) => body.card_ids)).toEqual([['card-1', 'card-2']]);
 });

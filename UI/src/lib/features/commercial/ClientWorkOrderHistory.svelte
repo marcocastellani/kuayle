@@ -45,14 +45,20 @@
 		{:else}
 			<p>{m['work_orders.result_count']({ count: summary.count })}</p>
 			<dl class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-				{#if summary.amount !== undefined}
-					<div><dt class="text-muted-foreground">{m['client_work_orders.value']()}</dt><dd class="font-semibold">{currency.format(summary.amount / 100)}</dd></div>
+				{#if summary.value !== undefined}
+					<div><dt class="text-muted-foreground">{m['client_work_orders.value']()}</dt><dd class="font-semibold">{currency.format(summary.value / 100)}</dd></div>
 				{/if}
 				<div><dt class="text-muted-foreground">{m['client_work_orders.consumed']()}</dt><dd class="font-semibold">{formatBudgetHours(summary.consumed)}</dd></div>
 				{#if summary.available !== undefined}
 					<div><dt class="text-muted-foreground">{m['client_work_orders.remaining']()}</dt><dd class="font-semibold">{formatBudgetHours(summary.available)}</dd></div>
 				{/if}
 			</dl>
+			{#if summary.value !== undefined}
+				<p class="text-xs text-muted-foreground">
+					{m['client_work_orders.value_hint']()}
+					{#if summary.unvalued}{m['client_work_orders.value_partial']({ n: summary.unvalued })}{/if}
+				</p>
+			{/if}
 			{#if summary.billing.length}
 				<ul class="flex flex-wrap gap-2" aria-label={m['work_orders.billing']()}>
 					{#each summary.billing as [status, count] (status)}
@@ -66,6 +72,7 @@
 						<Table.Head>{m['work_orders.code']()}</Table.Head>
 						<Table.Head>{m['client_work_orders.project']()}</Table.Head>
 						<Table.Head>{m['work_orders.status']()}</Table.Head>
+						{#if summary.value !== undefined}<Table.Head class="text-right">{m['client_work_orders.order_value']()}</Table.Head>{/if}
 						<Table.Head class="text-right">{m['client_work_orders.hours']()}</Table.Head>
 						<Table.Head class="text-right">{m['work_orders.available']()}</Table.Head>
 						<Table.Head>{m['work_orders.billing']()}</Table.Head>
@@ -77,6 +84,9 @@
 							<Table.Cell><a class="underline underline-offset-2" href="/{slug}/projects/work-orders/{order.id}">{order.code}</a></Table.Cell>
 							<Table.Cell>{order.project_name ?? ''}</Table.Cell>
 							<Table.Cell>{workOrderStatusLabel(order.status)}</Table.Cell>
+							{#if summary.value !== undefined}
+								<Table.Cell class="text-right">{order.value_cents != null ? currency.format(order.value_cents / 100) : '—'}</Table.Cell>
+							{/if}
 							<Table.Cell class="text-right">
 								{formatBudgetHours(order.consumed_minutes ?? 0)}{#if order.budget_minutes != null} / {formatBudgetHours(order.budget_minutes)}{/if}
 							</Table.Cell>

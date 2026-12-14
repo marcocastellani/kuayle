@@ -13,6 +13,8 @@ import (
 	"github.com/lib/pq"
 )
 
+// ErrWorkOrderTransferSame refuses a selection whose cards are all already on
+// the destination; in a mixed selection those cards are skipped instead.
 var ErrWorkOrderTransferSame = errors.New("the card is already on the destination work order")
 
 func workOrderReference(ctx context.Context, tx *sqlx.Tx, ws, project, id uuid.UUID) (domain.WorkOrderReference, error) {
@@ -40,7 +42,7 @@ type transferCard struct {
 // never move, and only hours booked on a card's current work order can follow
 // it. A preview, or a refused overrun, leaves everything unchanged.
 func (r *ClientRepository) TransferCardsToWorkOrder(ctx context.Context, ws, project uuid.UUID, input domain.WorkOrderTransferInput) (domain.WorkOrderTransferPlan, error) {
-	plan := domain.WorkOrderTransferPlan{Mode: input.Mode, Cards: []domain.WorkOrderTransferCard{}}
+	plan := domain.WorkOrderTransferPlan{Mode: input.Mode, Cards: []domain.WorkOrderTransferCard{}, Skipped: []domain.WorkOrderTransferSkip{}}
 	actor, err := cardTimeActor(ctx, ws)
 	if err != nil {
 		return plan, err
@@ -92,10 +94,13 @@ func (r *ClientRepository) TransferCardsToWorkOrder(ctx context.Context, ws, pro
 			return err
 		}
 		sources := map[uuid.UUID]*domain.WorkOrderReference{}
+		var moving []transferCard
 		for _, card := range cards {
 			if card.OrderID != nil && *card.OrderID == input.DestinationID {
-				return ErrWorkOrderTransferSame
+				plan.Skipped = append(plan.Skipped, domain.WorkOrderTransferSkip{CardID: card.ID, Identifier: card.Identifier, Title: card.Title})
+				continue
 			}
+			moving = append(moving, card)
 			item := domain.WorkOrderTransferCard{CardID: card.ID, Identifier: card.Identifier, Title: card.Title}
 			if card.OrderID != nil {
 				source, ok := sources[*card.OrderID]
@@ -140,6 +145,9 @@ func (r *ClientRepository) TransferCardsToWorkOrder(ctx context.Context, ws, pro
 			plan.RemainingMinutes += item.RemainingMinutes
 			plan.Cards = append(plan.Cards, item)
 		}
+		if len(moving) == 0 {
+			return ErrWorkOrderTransferSame
+		}
 		plan.CommitmentMinutes = plan.TransferredMinutes + plan.RemainingMinutes
 
 		var budget *int64
@@ -165,11 +173,11 @@ func (r *ClientRepository) TransferCardsToWorkOrder(ctx context.Context, ws, pro
 			return &domain.WorkOrderOverrunError{Plan: plan}
 		}
 
-		watch, err := watchForecast(ctx, tx, ws, project, input.DestinationID, cards[0].ID)
+		watch, err := watchForecast(ctx, tx, ws, project, input.DestinationID, moving[0].ID)
 		if err != nil {
 			return err
 		}
-		for index, card := range cards {
+		for index, card := range moving {
 			item := plan.Cards[index]
 			if item.TransferredMinutes > 0 {
 				if err := moveUnbilledTime(ctx, tx, ws, card.ID, *card.OrderID, input.DestinationID); err != nil {

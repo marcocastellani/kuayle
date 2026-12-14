@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/google/uuid"
@@ -35,4 +36,36 @@ func TestClientWorkOrderHistorySpansAccessibleProjectsOnly(t *testing.T) {
 	f.call(f.owner, "GET", f.path("work-orders?client_id=not-a-client"), "", 400)
 	require.Equal(t, "[]\n", f.call(f.owner, "GET",
 		"/api/workspaces/"+f.otherWS.String()+"/commercial/work-orders?client_id="+client.String(), "", 200))
+}
+
+// The history's value covers hourly orders too: their rate times the hours
+// booked so far. Internal orders carry no value, and without rate access no
+// order does.
+func TestClientWorkOrderHistoryValuesHourlyOrdersByBookedHours(t *testing.T) {
+	f := newTimeHTTPFixture(t)
+	client := uuid.New()
+	f.db.MustExec(`INSERT INTO commercial_clients (id,workspace_id,name) VALUES ($1,$2,'Hourly')`, client, f.ws)
+	fixed, hourly := uuid.New(), uuid.New()
+	f.db.MustExec(`INSERT INTO commercial_work_orders (id,workspace_id,project_id,client_id,code,description,model,amount_cents,status)
+		VALUES ($1,$3,$4,$5,'FIXED-ORDER','Fixed','fixed',100000,'active'),
+		       ($2,$3,$4,$5,'HOURLY-ORDER','Hourly','hourly',6000,'active')`, fixed, hourly, f.ws, f.project, client)
+	f.db.MustExec(`INSERT INTO commercial_time_entries (id,workspace_id,project_id,team_id,work_order_id,author_id,worked_on,minutes)
+		VALUES ($1,$2,$3,$4,$5,$6,'2026-06-01',90)`, uuid.New(), f.ws, f.project, f.team, hourly, f.owner)
+	history := f.path("work-orders?client_id=" + client.String())
+
+	var orders []struct {
+		Code  string `json:"code"`
+		Value *int64 `json:"value_cents"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(f.call(f.owner, "GET", history, "", 200)), &orders))
+	values := map[string]*int64{}
+	for _, order := range orders {
+		values[order.Code] = order.Value
+	}
+	require.NotNil(t, values["FIXED-ORDER"])
+	require.EqualValues(t, 100000, *values["FIXED-ORDER"])
+	require.NotNil(t, values["HOURLY-ORDER"])
+	require.EqualValues(t, 9000, *values["HOURLY-ORDER"], "1.5 h at 60 € an hour")
+
+	require.NotContains(t, f.call(f.collaborator, "GET", history, "", 200), "value_cents")
 }

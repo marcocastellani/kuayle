@@ -23,6 +23,8 @@ export interface WorkOrder extends Omit<WorkOrderFields, 'amount_cents'> {
 	project_name?: string;
 	client_name: string;
 	amount_cents?: number;
+	/** The fixed amount, or an hourly rate times the hours booked; absent without rate access. */
+	value_cents?: number;
 	available_minutes?: number | null;
 	consumed_minutes?: number;
 	planned_minutes?: number;

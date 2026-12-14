@@ -799,7 +799,9 @@
 			issues={issuesState.issues.filter((issue) => issuesState.selectedIds.has(issue.id))}
 			class="inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--app-border)] px-2.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)]"
 			onTransferred={(plan) => {
-				appToast.success(m['work_order_transfer.done']({ code: plan.destination.code }));
+				appToast.success(plan.skipped?.length
+					? m['work_order_transfer.done_skipped']({ code: plan.destination.code, n: plan.skipped.length })
+					: m['work_order_transfer.done']({ code: plan.destination.code }));
 				issuesState.clearSelection();
 				onchanged?.();
 			}}
