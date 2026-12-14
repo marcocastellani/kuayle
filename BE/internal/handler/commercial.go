@@ -33,6 +33,8 @@ func commercialError(c *echo.Context, err error) error {
 		return response.NotFound(c, "Commercial resource")
 	case errors.Is(err, service.ErrInvalidCommercial), errors.Is(err, repository.ErrCommercialTerms):
 		return response.Error(c, 400, "BAD_REQUEST", err.Error())
+	case errors.As(err, &pg) && pg.Code == "23505" && pg.ConstraintName == "commercial_work_orders_code_idx":
+		return response.Error(c, 409, "WORK_ORDER_CODE_CONFLICT", "Work order code already exists")
 	case errors.Is(err, repository.ErrCommercialReplay), errors.As(err, &pg) && pg.Code == "23505":
 		return response.Error(c, 409, "CONFLICT", "Commercial record already exists")
 	default:

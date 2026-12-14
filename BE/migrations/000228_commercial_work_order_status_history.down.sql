@@ -1,0 +1,1 @@
+DROP TABLE commercial_work_order_status_history;

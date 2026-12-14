@@ -53,6 +53,12 @@ func (r *ClientRepository) commercialTx(ctx context.Context, ws, project uuid.UU
 	return tx.Commit()
 }
 
+const commercialOfferLinks = `(
+	SELECT workspace_id,offer_id,project_id FROM commercial_agreements
+	UNION
+	SELECT workspace_id,offer_id,project_id FROM commercial_work_orders WHERE offer_id IS NOT NULL
+)`
+
 const offerColumns = `id,client_id,code,accepted_on::text AS accepted_on,purchase_order`
 
 func (r *ClientRepository) CreateOffer(ctx context.Context, ws uuid.UUID, offer domain.CommercialOffer) error {
@@ -82,7 +88,7 @@ func (r *ClientRepository) ListOffers(ctx context.Context, ws, scope uuid.UUID) 
 			OfferID   uuid.UUID `db:"offer_id"`
 			ProjectID uuid.UUID `db:"project_id"`
 		}
-		if err := tx.SelectContext(ctx, &links, `SELECT offer_id,project_id FROM commercial_agreements WHERE workspace_id=$1 ORDER BY project_id`, ws); err != nil {
+		if err := tx.SelectContext(ctx, &links, `SELECT offer_id,project_id FROM `+commercialOfferLinks+` l WHERE workspace_id=$1 ORDER BY project_id`, ws); err != nil {
 			return err
 		}
 		seen := map[uuid.UUID]bool{}
@@ -132,7 +138,7 @@ func (r *ClientRepository) CreateAgreement(ctx context.Context, ws, project uuid
 			}
 			if !shared {
 				var linked []uuid.UUID
-				if err := tx.SelectContext(ctx, &linked, `SELECT project_id FROM commercial_agreements WHERE workspace_id=$1 AND offer_id=$2 ORDER BY project_id`, ws, agreement.OfferID); err != nil {
+				if err := tx.SelectContext(ctx, &linked, `SELECT project_id FROM `+commercialOfferLinks+` l WHERE workspace_id=$1 AND offer_id=$2 ORDER BY project_id`, ws, agreement.OfferID); err != nil {
 					return err
 				}
 				for _, source := range linked {
@@ -276,10 +282,10 @@ func lockCommercialMembership(ctx context.Context, tx *sqlx.Tx, teamsQuery strin
 
 func accessibleOfferDocument(ctx context.Context, tx *sqlx.Tx, ws, offer, scope uuid.UUID, permission string) error {
 	var projects []uuid.UUID
-	if err := tx.SelectContext(ctx, &projects, `SELECT p.id FROM commercial_agreements a JOIN projects p ON (p.workspace_id,p.id)=(a.workspace_id,a.project_id) WHERE a.workspace_id=$1 AND a.offer_id=$2 ORDER BY p.id FOR SHARE OF p`, ws, offer); err != nil {
+	if err := tx.SelectContext(ctx, &projects, `SELECT p.id FROM `+commercialOfferLinks+` a JOIN projects p ON (p.workspace_id,p.id)=(a.workspace_id,a.project_id) WHERE a.workspace_id=$1 AND a.offer_id=$2 ORDER BY p.id FOR SHARE OF p`, ws, offer); err != nil {
 		return err
 	}
-	if err := lockCommercialMembership(ctx, tx, `SELECT p.team_id FROM commercial_agreements a JOIN projects p ON (p.workspace_id,p.id)=(a.workspace_id,a.project_id) WHERE a.workspace_id=$1 AND a.offer_id=$2
+	if err := lockCommercialMembership(ctx, tx, `SELECT p.team_id FROM `+commercialOfferLinks+` a JOIN projects p ON (p.workspace_id,p.id)=(a.workspace_id,a.project_id) WHERE a.workspace_id=$1 AND a.offer_id=$2
   UNION SELECT team_id FROM commercial_document_team_history WHERE workspace_id=$1 AND offer_id=$2`, ws, offer); err != nil {
 		return err
 	}
