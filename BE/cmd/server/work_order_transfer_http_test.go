@@ -32,9 +32,8 @@ func TestWorkOrderTransferPreservesBilledAndPreviouslyRetainedHours(t *testing.T
 	cardPath := f.path("cards/" + card.String())
 	batch := f.path("projects/" + f.project.String() + "/work-order-transfers")
 	f.call(f.owner, "PUT", cardPath+"/progress", `{"estimate_minutes":1200}`, 200)
-	firstRequest := uuid.NewString()
-	f.call(f.collaborator, "POST", cardPath+"/time-entries",
-		fmt.Sprintf(`{"request_id":"%s","worked_on":"2026-06-08","minutes":720}`, firstRequest), 201)
+	firstEntry := fmt.Sprintf(`{"request_id":"%s","worked_on":"2026-06-08","minutes":720}`, uuid.NewString())
+	f.call(f.collaborator, "POST", cardPath+"/time-entries", firstEntry, 201)
 	f.db.MustExec(`UPDATE commercial_time_entries SET billed_minutes=240 WHERE issue_id=$1`, card)
 	body := func(target uuid.UUID, mode string, preview, confirm bool) string {
 		return transferBody(t, []uuid.UUID{card}, target, mode, preview, confirm)
@@ -54,6 +53,10 @@ func TestWorkOrderTransferPreservesBilledAndPreviouslyRetainedHours(t *testing.T
 	require.Contains(t, f.call(f.owner, "GET", cardPath+"/work-order", "", 200), "DESTINATION")
 	require.Contains(t, f.call(f.owner, "GET", f.path("work-orders/"+source.String()), "", 200), `"consumed_minutes":240`)
 	require.Contains(t, f.call(f.owner, "GET", f.path("work-orders/"+destination.String()), "", 200), `"consumed_minutes":480`)
+	require.Contains(t, f.call(f.owner, "GET", cardPath+"/progress", "", 200), `"consumed_minutes":720`)
+	// Retrying the original request after its billed part stayed behind is
+	// still the same record, not a conflict or a second booking.
+	f.call(f.collaborator, "POST", cardPath+"/time-entries", firstEntry, 201)
 	require.Contains(t, f.call(f.owner, "GET", cardPath+"/progress", "", 200), `"consumed_minutes":720`)
 
 	f.call(f.owner, "POST", batch, body(final, "remaining", false, false), 200)

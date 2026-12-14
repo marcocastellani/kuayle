@@ -111,7 +111,13 @@ func (r *ClientRepository) AddCardTime(ctx context.Context, workspace, card uuid
 			WHERE workspace_id=$1 AND issue_id=$2 AND author_id=$3 AND request_id=$4 AND `+teamVisible(cardCtx, "team_id"),
 			workspace, card, actor.UserID, input.RequestID)
 		if err == nil {
-			if entry.WorkedOn != input.WorkedOn || entry.Minutes != input.Minutes || entry.Note != input.Note {
+			// A transfer may have moved part of this record elsewhere.
+			var moved int
+			if err := tx.GetContext(ctx, &moved, `SELECT COALESCE(SUM(minutes),0) FROM commercial_time_entries
+				WHERE workspace_id=$1 AND split_from=$2`, workspace, entry.ID); err != nil {
+				return err
+			}
+			if entry.WorkedOn != input.WorkedOn || entry.Minutes+moved != input.Minutes || entry.Note != input.Note {
 				return ErrCardTimeReplay
 			}
 			return updateTimeBudgetAlert(ctx, tx, workspace, *project, card, team, &entry, false)

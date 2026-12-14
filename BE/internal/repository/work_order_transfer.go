@@ -196,9 +196,9 @@ func (r *ClientRepository) TransferCardsToWorkOrder(ctx context.Context, ws, pro
 func moveUnbilledTime(ctx context.Context, tx *sqlx.Tx, ws, card, source, destination uuid.UUID) error {
 	const partlyBilled = `workspace_id=$1 AND issue_id=$2 AND work_order_id=$3 AND billed_minutes>0 AND billed_minutes<minutes`
 	if _, err := tx.ExecContext(ctx, `INSERT INTO commercial_time_entries
-		(id,workspace_id,project_id,issue_id,team_id,work_order_id,author_id,worked_on,minutes,note,created_at)
+		(id,workspace_id,project_id,issue_id,team_id,work_order_id,author_id,worked_on,minutes,note,created_at,split_from)
 		SELECT gen_random_uuid(),workspace_id,project_id,issue_id,team_id,$4,author_id,worked_on,
-			minutes-billed_minutes,note,created_at
+			minutes-billed_minutes,note,created_at,COALESCE(split_from,id)
 		FROM commercial_time_entries WHERE `+partlyBilled, ws, card, source, destination); err != nil {
 		return err
 	}

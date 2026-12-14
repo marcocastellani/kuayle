@@ -24,3 +24,8 @@ CREATE TABLE commercial_work_order_transfers (
 
 CREATE INDEX commercial_work_order_transfers_card_idx
     ON commercial_work_order_transfers (issue_id, changed_at);
+
+-- Moving the unbilled part of a partly billed record splits it. The moved part
+-- remembers its origin so that retrying the original request still matches it.
+ALTER TABLE commercial_time_entries
+    ADD COLUMN split_from uuid REFERENCES commercial_time_entries (id) ON DELETE SET NULL;
