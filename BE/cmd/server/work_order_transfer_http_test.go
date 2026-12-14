@@ -106,6 +106,8 @@ func TestWorkOrderBulkAssignmentRequiresCumulativeConfirmationAndIsAtomic(t *tes
 		require.Contains(t, f.call(f.owner, "GET", f.path("cards/"+card.String()+"/work-order"), "", 200), `"work_order":null`)
 	}
 	f.call(f.owner, "POST", batch, transferBody(t, cards, order, "remaining", false, true), 200)
+	// The collaborator manages the project: the confirmed overrun reaches them.
+	require.Contains(t, f.call(f.collaborator, "GET", "/api/notifications", "", 200), "work_order_forecast_overrun")
 	for _, card := range cards {
 		path := f.path("cards/" + card.String())
 		require.Contains(t, f.call(f.owner, "GET", path+"/work-order", "", 200), "BULK")

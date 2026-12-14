@@ -95,6 +95,12 @@ func (r *ClientRepository) CardProgress(ctx context.Context, workspace, card uui
 		if err != nil {
 			return err
 		}
+		var watch *forecastWatch
+		if update && order != nil {
+			if watch, err = watchForecast(ctx, tx, workspace, *project, *order, card); err != nil {
+				return err
+			}
+		}
 		if update {
 			if minutes == nil {
 				_, err = tx.ExecContext(ctx, `DELETE FROM commercial_card_estimates WHERE issue_id=$1`, card)
@@ -103,6 +109,9 @@ func (r *ClientRepository) CardProgress(ctx context.Context, workspace, card uui
 					VALUES ($1,$2) ON CONFLICT (issue_id) DO UPDATE SET estimate_minutes=EXCLUDED.estimate_minutes`, card, minutes)
 			}
 			if err != nil {
+				return err
+			}
+			if err = watch.notify(ctx, tx); err != nil {
 				return err
 			}
 		}

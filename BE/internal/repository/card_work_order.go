@@ -166,8 +166,15 @@ func (r *IssueRepository) WorkOrderForCard(ctx context.Context, ws, issueID uuid
 			if err = requireActiveCardWorkOrder(ctx, tx, ws, *card.ProjectID, *destination); err != nil {
 				return result, err
 			}
+			watch, err := watchForecast(ctx, tx, ws, *card.ProjectID, *destination, issueID)
+			if err != nil {
+				return result, err
+			}
 			if _, err = tx.ExecContext(ctx, `UPDATE issues SET work_order_id=$3, updated_at=now()
 				WHERE workspace_id=$1 AND id=$2`, ws, issueID, destination); err != nil {
+				return result, err
+			}
+			if err = watch.notify(ctx, tx); err != nil {
 				return result, err
 			}
 			card.WorkOrderID = destination

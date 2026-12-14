@@ -165,6 +165,10 @@ func (r *ClientRepository) TransferCardsToWorkOrder(ctx context.Context, ws, pro
 			return &domain.WorkOrderOverrunError{Plan: plan}
 		}
 
+		watch, err := watchForecast(ctx, tx, ws, project, input.DestinationID, cards[0].ID)
+		if err != nil {
+			return err
+		}
 		for index, card := range cards {
 			item := plan.Cards[index]
 			if item.TransferredMinutes > 0 {
@@ -186,7 +190,7 @@ func (r *ClientRepository) TransferCardsToWorkOrder(ctx context.Context, ws, pro
 			}
 		}
 		plan.Applied = true
-		return nil
+		return watch.notify(ctx, tx)
 	})
 	return plan, err
 }

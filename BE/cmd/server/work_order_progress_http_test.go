@@ -91,3 +91,49 @@ func TestWorkOrderBudgetCrossingKeepsTimeAndNotifiesProjectManager(t *testing.T)
 	require.Equal(t, 1, strings.Count(inbox, "work_order_budget_exceeded"))
 	require.Contains(t, inbox, "TIME-LIMIT")
 }
+
+// The #18 example: 100 h budget, 40 h worked and 35 h still planned leave 25 h.
+// Planning 30 more hours warns the project manager of a 5 h forecast overrun,
+// distinct from the 45% actually consumed, once until the plan recovers.
+func TestWorkOrderForecastOverrunNotifiesProjectManagerOnce(t *testing.T) {
+	f := newTimeHTTPFixture(t)
+	order := f.addOrder(f.project, "PLAN-LIMIT")
+	card := f.addCard(f.team, &f.project, 1)
+	second := f.addCard(f.team, &f.project, 2)
+	waiting := f.addCard(f.team, &f.project, 3)
+	f.db.MustExec(`UPDATE issue_records SET work_order_id=$1 WHERE id IN ($2,$3)`, order, card, second)
+	f.db.MustExec(`INSERT INTO management_profiles(workspace_id,user_id,profile,project_id) VALUES ($1,$2,'pm',$3)`, f.ws, f.owner, f.project)
+	f.call(f.owner, "POST", f.path("work-orders/"+order.String()+"/budget"), `{"budget_minutes":6000,"reason":"Baseline"}`, 200)
+	estimate := func(card uuid.UUID, minutes int) {
+		f.call(f.owner, "PUT", f.path("cards/"+card.String()+"/progress"), fmt.Sprintf(`{"estimate_minutes":%d}`, minutes), 200)
+	}
+	addTime := func(minutes int) {
+		entry := fmt.Sprintf(`{"request_id":"%s","worked_on":"2026-06-08","minutes":%d}`, uuid.NewString(), minutes)
+		f.call(f.collaborator, "POST", f.path("cards/"+card.String()+"/time-entries"), entry, 201)
+	}
+	alerts := func(user uuid.UUID) int {
+		return strings.Count(f.call(user, "GET", "/api/notifications", "", 200), "work_order_forecast_overrun")
+	}
+
+	estimate(card, 4500)
+	addTime(1200)
+	addTime(1200)
+	addTime(300)
+	require.Zero(t, alerts(f.owner))
+
+	estimate(second, 1800)
+	inbox := f.call(f.owner, "GET", "/api/notifications", "", 200)
+	require.Equal(t, 1, alerts(f.owner))
+	require.Contains(t, inbox, "PLAN-LIMIT")
+	require.Contains(t, inbox, "by 5 h")
+	require.Contains(t, inbox, "45% consumed")
+	require.Zero(t, alerts(f.collaborator), "only project managers are notified")
+
+	estimate(second, 2000)
+	require.Equal(t, 1, alerts(f.owner), "a plan that stays over budget does not repeat the warning")
+
+	estimate(second, 0)
+	f.call(f.owner, "PUT", f.path("cards/"+waiting.String()+"/progress"), `{"estimate_minutes":2400}`, 200)
+	f.call(f.owner, "PATCH", f.path("cards/"+waiting.String()+"/work-order"), `{"work_order_id":"`+order.String()+`"}`, 200)
+	require.Equal(t, 2, alerts(f.owner), "assigning a planned card can push the order over again")
+}
