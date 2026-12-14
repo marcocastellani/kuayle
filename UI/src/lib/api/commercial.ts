@@ -1,7 +1,7 @@
 import { api } from './client';
 
 export type CommercialAccess = Record<
-	'clients_read' | 'clients_write' | 'offers_read' | 'offers_write' | 'rates_read' | 'rates_write',
+	'clients_read' | 'clients_write' | 'offers_read' | 'offers_write' | 'rates_read' | 'rates_write' | 'work_assign',
 	boolean
 >;
 export interface Offer {

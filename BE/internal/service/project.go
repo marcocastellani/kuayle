@@ -34,6 +34,7 @@ func (s *ProjectService) Create(ctx context.Context, workspaceID uuid.UUID, req 
 		Status:      domain.ProjectStatusPlanned,
 		Color:       emptyToNil(req.Color),
 		Icon:        emptyToNil(req.Icon),
+		IsInternal:  req.IsInternal,
 	}
 	if req.TeamID != nil {
 		tid, _ := uuid.Parse(*req.TeamID)

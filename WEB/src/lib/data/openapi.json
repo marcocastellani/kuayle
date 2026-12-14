@@ -621,6 +621,13 @@
 						"maxLength": 500,
 						"minLength": 1,
 						"type": "string"
+					},
+					"work_order_id": {
+						"format": "uuid",
+						"type": [
+							"string",
+							"null"
+						]
 					}
 				},
 				"required": [
@@ -688,6 +695,9 @@
 							"string",
 							"null"
 						]
+					},
+					"is_internal": {
+						"type": "boolean"
 					},
 					"lead_id": {
 						"format": "uuid",
@@ -798,6 +808,13 @@
 						"maxLength": 500,
 						"minLength": 1,
 						"type": "string"
+					},
+					"work_order_id": {
+						"format": "uuid",
+						"type": [
+							"string",
+							"null"
+						]
 					}
 				},
 				"required": [
@@ -1904,6 +1921,9 @@
 					},
 					"id": {
 						"type": "string"
+					},
+					"is_internal": {
+						"type": "boolean"
 					},
 					"lead_id": {
 						"type": [

@@ -98,14 +98,17 @@
 			<SidebarToggle />
 			<h1 class="text-sm font-medium text-[var(--color-text-primary)]">{m['projects.title']()}</h1>
 		</div>
-		{#if canManage}
-			<Button variant="plain" onclick={() => (showCreateProject = true)}
-				class="rounded-md p-1 text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)]"
-				title={m['projects.new_project']()}
-			>
-				<Plus size={16} />
-			</Button>
-		{/if}
+		<div class="flex items-center gap-2">
+			<Button variant="ghost" size="sm" href="/{slug}/projects/work-orders">{m['work_orders.title']()}</Button>
+			{#if canManage}
+				<Button variant="plain" onclick={() => (showCreateProject = true)}
+					class="rounded-md p-1 text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)]"
+					title={m['projects.new_project']()}
+				>
+					<Plus size={16} />
+				</Button>
+			{/if}
+		</div>
 	</div>
 
 	{#if loading}

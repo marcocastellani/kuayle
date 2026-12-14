@@ -25,19 +25,24 @@ func NewIssueRepository(db *sqlx.DB) *IssueRepository {
 
 func (r *IssueRepository) Create(ctx context.Context, tx *sqlx.Tx, issue *domain.Issue) error {
 	query := `
-		INSERT INTO issues (id, workspace_id, team_id, project_id, cycle_id, number, identifier_text, title, description, status, status_id, priority, creator_id, assignee_id, parent_id, due_date, sort_order, triaged)
-		SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18 WHERE ` + issueReferencesVisible(ctx, issue) + `
+		INSERT INTO issues (id, workspace_id, team_id, project_id, cycle_id, number, identifier_text, title, description, status, status_id, priority, creator_id, assignee_id, parent_id, due_date, sort_order, triaged, work_order_id)
+		SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19 WHERE ` + issueReferencesVisible(ctx, issue) + `
 		RETURNING created_at, updated_at, started_at, completed_at, cancelled_at, triaged_at`
 	return tx.QueryRowContext(ctx, query,
 		issue.ID, issue.WorkspaceID, issue.TeamID, issue.ProjectID, issue.CycleID,
 		issue.Number, issue.Identifier, issue.Title, issue.Description,
 		issue.Status, issue.StatusID, issue.Priority, issue.CreatorID, issue.AssigneeID,
-		issue.ParentID, issue.DueDate, issue.SortOrder, issue.Triaged,
+		issue.ParentID, issue.DueDate, issue.SortOrder, issue.Triaged, issue.WorkOrderID,
 	).Scan(&issue.CreatedAt, &issue.UpdatedAt, &issue.StartedAt, &issue.CompletedAt, &issue.CancelledAt, &issue.TriagedAt)
 }
 
 // CreateNumberedIssue reserves the next identifier and inserts an issue in the caller's transaction.
 func CreateNumberedIssue(ctx context.Context, repo IssueRepo, tx *sqlx.Tx, issue *domain.Issue, teamKey string) error {
+	if issue.WorkOrderID != nil {
+		if err := lockWorkOrderForNewCard(ctx, tx, issue); err != nil {
+			return err
+		}
+	}
 	number, err := repo.NextNumber(ctx, tx, issue.TeamID)
 	if err != nil {
 		return err

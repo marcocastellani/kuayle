@@ -100,6 +100,6 @@ func managementAllows(ctx context.Context, q sqlx.QueryerContext, ws, project uu
       AND ((r.key IN ('owner','admin','member') AND 'member'=ANY($6::text[]))
         OR EXISTS (SELECT FROM management_profiles g WHERE g.workspace_id=m.workspace_id AND g.user_id=m.user_id
                    AND g.profile=ANY($6) AND (g.project_id IS NULL OR g.project_id=p.id)))
- )`, ws, a.UserID, uuid.NullUUID{UUID: project, Valid: project != uuid.Nil}, uuid.NullUUID{UUID: a.TeamID, Valid: a.TeamID != uuid.Nil}, permission == "work:read", pq.Array(profiles))
+ )`, ws, a.UserID, uuid.NullUUID{UUID: project, Valid: project != uuid.Nil}, uuid.NullUUID{UUID: a.TeamID, Valid: a.TeamID != uuid.Nil}, (permission == "work:read" || permission == domain.PermWorkOrderManageStatus || permission == domain.PermWorkOrderAssign), pq.Array(profiles))
 	return allowed, err
 }

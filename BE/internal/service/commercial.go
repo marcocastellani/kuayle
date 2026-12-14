@@ -13,6 +13,24 @@ import (
 var ErrInvalidCommercial = errors.New("invalid commercial details")
 
 type CommercialStore interface {
+	CommercialBudgetStore
+	CommercialTimeStore
+	CommercialProgressStore
+	CommercialTransferStore
+	ListWorkOrders(context.Context, uuid.UUID, uuid.UUID) ([]domain.WorkOrder, error)
+	ListWorkOrderActivities(context.Context, uuid.UUID, uuid.UUID) ([]domain.WorkOrderActivity, error)
+	GetWorkOrderActuals(context.Context, uuid.UUID, uuid.UUID, string, string) (domain.WorkOrderActuals, error)
+	GetWorkOrderEconomics(context.Context, uuid.UUID, uuid.UUID) (domain.WorkOrderEconomics, error)
+	UpdateWorkOrderEconomics(context.Context, uuid.UUID, uuid.UUID, domain.WorkOrderEconomicsUpdate) (domain.WorkOrderEconomics, error)
+	GetWorkOrderOverview(context.Context, uuid.UUID, uuid.UUID) (domain.WorkOrderOverview, error)
+	AddWorkOrderDocument(context.Context, uuid.UUID, uuid.UUID, domain.CommercialDocument) (domain.WorkOrderAttachment, error)
+	GetWorkOrderDocument(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (domain.CommercialDocument, error)
+	GetWorkOrder(context.Context, uuid.UUID, uuid.UUID) (domain.WorkOrder, error)
+	CreateWorkOrder(context.Context, uuid.UUID, domain.WorkOrder) (domain.WorkOrder, error)
+	UpdateWorkOrder(context.Context, uuid.UUID, uuid.UUID, func(*domain.WorkOrder) error) (domain.WorkOrder, error)
+	SetWorkOrderStatus(context.Context, uuid.UUID, uuid.UUID, domain.WorkOrderStatus) (domain.WorkOrder, error)
+	WorkOrderStatusHistory(context.Context, uuid.UUID, uuid.UUID) ([]domain.WorkOrderStatusChange, error)
+	DeleteWorkOrderDraft(context.Context, uuid.UUID, uuid.UUID) error
 	CommercialAccess(context.Context, uuid.UUID, uuid.UUID) (map[string]bool, error)
 	PutDocument(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, string, domain.CommercialDocument) error
 	GetDocument(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, string) (domain.CommercialDocument, error)

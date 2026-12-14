@@ -1,0 +1,2 @@
+DROP TABLE commercial_work_order_budget_revisions;
+ALTER TABLE projects DROP COLUMN operating_budget_minutes;

@@ -600,6 +600,19 @@ async function mockApi(page: Page, theme: 'light' | 'dark') {
 			id: member.user_id, name: `Customer ${n + 1}`, active: true, code: null, vat_number: null, notes: null
 		})));
 		if (path === `${w}/commercial/offers`) return json([]);
+		if (path === `${w}/commercial/work-orders/2/overview`) return json({
+			order: {
+				id: "2", project_id: projectId, client_id: "customer", client_name: "Customer",
+				code: "Detailed work order", description: ("Order detail used to check scrolling.\n").repeat(120),
+				model: "fixed", status: "draft", can_edit: true
+			},
+			project_name: "Project 2", managers: [], can_attach: false
+		});
+		if (path === `${w}/commercial/work-orders`) return json(Array.from({ length: 60 }, (_, index) => ({
+			id: String(index), project_id: projectId, client_id: "customer", client_name: "Customer",
+			code: "Heavy order " + index, description: "Order for the page height check.",
+			model: "fixed", status: "draft", can_edit: true
+		})));
 
 		if (path === `${w}/views`) return json(views);
 		if (path.match(/^\/api\/workspaces\/test\/views\/[^/]+$/)) return json(views[0]);
@@ -880,6 +893,9 @@ const routes: Route[] = [
 	{ name: 'team wiki', path: `${teamPath}/wiki`, ready: 'Wiki page 2', long: true },
 	{ name: 'team wiki page', path: `${teamPath}/wiki/read/${wikiPageId}`, ready: wikiParagraph, long: true },
 	{ name: 'projects', path: '/test/projects', ready: 'Project 2', long: true },
+	{ name: 'work orders', path: '/test/projects/work-orders', ready: 'Heavy order 2', long: true },
+	{ name: 'project work orders', path: '/test/projects/work-orders?project=' + projectId, ready: 'Heavy order 2', long: true },
+	{ name: 'work order detail', path: '/test/projects/work-orders/2', ready: 'Detailed work order', long: true },
 	{ name: 'project', path: `/test/projects/${projectId}`, ready: 'Heavy page issue 3', long: true },
 	{ name: 'project wiki', path: `/test/projects/${projectId}/wiki`, ready: 'Wiki page 2', long: true },
 	{

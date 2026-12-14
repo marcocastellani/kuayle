@@ -318,13 +318,41 @@ authentication.
 | POST | `/api/workspaces/:slug/clients/:clientId/divisions` | session only | Commercial management profiles currently require an interactive session and are not granted to personal access tokens. |
 | PUT | `/api/workspaces/:slug/clients/:clientId/divisions/:divisionId` | session only | Commercial management profiles currently require an interactive session and are not granted to personal access tokens. |
 | GET | `/api/workspaces/:slug/commercial/access` | session only | Commercial management profiles require an interactive session. |
+| GET | `/api/workspaces/:slug/commercial/cards/:cardId/progress` | session only | Commercial management profiles require an interactive session. |
+| PUT | `/api/workspaces/:slug/commercial/cards/:cardId/progress` | session only | Commercial management profiles require an interactive session. |
+| GET | `/api/workspaces/:slug/commercial/cards/:cardId/time-entries` | session only | Commercial management profiles require an interactive session. |
+| POST | `/api/workspaces/:slug/commercial/cards/:cardId/time-entries` | session only | Commercial management profiles require an interactive session. |
+| GET | `/api/workspaces/:slug/commercial/cards/:cardId/work-order` | session only | Commercial management profiles require an interactive session. |
+| PATCH | `/api/workspaces/:slug/commercial/cards/:cardId/work-order` | session only | Commercial management profiles require an interactive session. |
+| GET | `/api/workspaces/:slug/commercial/cards/:cardId/work-order-transfers` | session only | Commercial management profiles require an interactive session. |
+| POST | `/api/workspaces/:slug/commercial/cards/work-order-indicators` | session only | Commercial management profiles require an interactive session. |
 | GET | `/api/workspaces/:slug/commercial/offers` | session only | Commercial management profiles require an interactive session. |
 | POST | `/api/workspaces/:slug/commercial/offers` | session only | Commercial management profiles require an interactive session. |
 | GET | `/api/workspaces/:slug/commercial/offers/:offerId/documents/:kind` | session only | Commercial management profiles require an interactive session. |
 | PUT | `/api/workspaces/:slug/commercial/offers/:offerId/documents/:kind` | session only | Commercial management profiles require an interactive session. |
 | GET | `/api/workspaces/:slug/commercial/projects/:projectId` | session only | Commercial management profiles require an interactive session. |
 | POST | `/api/workspaces/:slug/commercial/projects/:projectId` | session only | Commercial management profiles require an interactive session. |
+| GET | `/api/workspaces/:slug/commercial/projects/:projectId/budget` | session only | Commercial management profiles require an interactive session. |
+| PUT | `/api/workspaces/:slug/commercial/projects/:projectId/budget` | session only | Commercial management profiles require an interactive session. |
 | POST | `/api/workspaces/:slug/commercial/projects/:projectId/changes` | session only | Commercial management profiles require an interactive session. |
+| POST | `/api/workspaces/:slug/commercial/projects/:projectId/work-order-transfers` | session only | Commercial management profiles require an interactive session. |
+| GET | `/api/workspaces/:slug/commercial/work-orders` | session only | Commercial management profiles require an interactive session. |
+| POST | `/api/workspaces/:slug/commercial/work-orders` | session only | Commercial management profiles require an interactive session. |
+| DELETE | `/api/workspaces/:slug/commercial/work-orders/:workOrderId` | session only | Commercial management profiles require an interactive session. |
+| GET | `/api/workspaces/:slug/commercial/work-orders/:workOrderId` | session only | Commercial management profiles require an interactive session. |
+| PATCH | `/api/workspaces/:slug/commercial/work-orders/:workOrderId` | session only | Commercial management profiles require an interactive session. |
+| GET | `/api/workspaces/:slug/commercial/work-orders/:workOrderId/activities` | session only | Commercial management profiles require an interactive session. |
+| GET | `/api/workspaces/:slug/commercial/work-orders/:workOrderId/actuals` | session only | Commercial management profiles require an interactive session. |
+| GET | `/api/workspaces/:slug/commercial/work-orders/:workOrderId/budget` | session only | Commercial management profiles require an interactive session. |
+| POST | `/api/workspaces/:slug/commercial/work-orders/:workOrderId/budget` | session only | Commercial management profiles require an interactive session. |
+| POST | `/api/workspaces/:slug/commercial/work-orders/:workOrderId/documents` | session only | Commercial management profiles require an interactive session. |
+| GET | `/api/workspaces/:slug/commercial/work-orders/:workOrderId/documents/:documentId` | session only | Commercial management profiles require an interactive session. |
+| GET | `/api/workspaces/:slug/commercial/work-orders/:workOrderId/economics` | session only | Commercial management profiles require an interactive session. |
+| PATCH | `/api/workspaces/:slug/commercial/work-orders/:workOrderId/economics` | session only | Commercial management profiles require an interactive session. |
+| GET | `/api/workspaces/:slug/commercial/work-orders/:workOrderId/overview` | session only | Commercial management profiles require an interactive session. |
+| PATCH | `/api/workspaces/:slug/commercial/work-orders/:workOrderId/status` | session only | Commercial management profiles require an interactive session. |
+| GET | `/api/workspaces/:slug/commercial/work-orders/:workOrderId/status-history` | session only | Commercial management profiles require an interactive session. |
+| GET | `/api/workspaces/:slug/commercial/work-orders/export.xlsx` | session only | Commercial management profiles require an interactive session. |
 | GET | `/api/workspaces/:slug/conversation-folders` | session only | Assistant conversations, skills, tools and research run with the signed-in user's context and secrets. |
 | POST | `/api/workspaces/:slug/conversation-folders` | session only | Assistant conversations, skills, tools and research run with the signed-in user's context and secrets. |
 | DELETE | `/api/workspaces/:slug/conversation-folders/:folderId` | session only | Assistant conversations, skills, tools and research run with the signed-in user's context and secrets. |

@@ -60,18 +60,23 @@ func beginRoleChange(ctx context.Context, db *sqlx.DB, ws uuid.UUID) (*sqlx.Tx, 
 	if err != nil {
 		return nil, err
 	}
+	if err = lockRoleChange(ctx, tx, ws); err != nil {
+		_ = tx.Rollback()
+		return nil, err
+	}
+	return tx, nil
+}
+
+func lockRoleChange(ctx context.Context, tx *sqlx.Tx, ws uuid.UUID) error {
 	// Attribute profile revocations caused by membership changes in this transaction.
 	actor, ok := memberChangeActor(ctx, ws)
 	actorID := ""
 	if ok {
 		actorID = actor.UserID.String()
 	}
-	if _, err = tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1::text,202)),
-		set_config('kuayle.management_actor',$2,true)`, ws, actorID); err != nil {
-		_ = tx.Rollback()
-		return nil, err
-	}
-	return tx, nil
+	_, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1::text,202)),
+		set_config('kuayle.management_actor',$2,true)`, ws, actorID)
+	return err
 }
 
 const roleAssignmentCounts = `(SELECT count(*) FROM workspace_members m WHERE (m.workspace_id,m.role_key)=(r.workspace_id,r.key)) AS member_count,

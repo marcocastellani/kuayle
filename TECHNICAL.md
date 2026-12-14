@@ -1731,6 +1731,28 @@ inside the write transaction under the role lock and protect the affected
 resource against concurrent visibility changes. Future economic views
 must additionally suppress derived values that reveal protected costs.
 
+### Work orders
+
+Open **Work orders** from **Projects** for the workspace list or from a project
+for its own work orders. Create separate records for each customer and scope of
+work. One accepted offer can supply several work orders. A blank code generates
+`COM-YYYY-NNNN`. Manual and generated codes share case-insensitive uniqueness
+within the workspace.
+
+A work order starts as a draft. In **Lifecycle**, authorized project managers
+can activate, suspend, close, and reopen it. Each transition records its author
+and time. Only drafts without activity can be deleted. In **Budget**, authorized
+managers record a new estimate in hours and its reason. The history preserves
+the initially established budget and each revision. The project list shows its
+own operating budget beside the sum of work-order budgets and the difference.
+
+The work-order API lives under `/commercial/work-orders` and uses interactive
+sessions. Project and team visibility apply before search and grouping. Amounts
+and offer references are returned only with their corresponding commercial
+permissions. The budget endpoints require project budget permissions and never
+return monetary amounts. Migrations 227–229 create work orders, history, and
+operating budgets. Rolling them back removes those records.
+
 ## MCP server
 
 `POST /mcp` is a stateless Streamable HTTP [MCP server](docs/mcp.md) in

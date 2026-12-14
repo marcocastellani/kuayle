@@ -416,6 +416,7 @@
 				</Popover.Root>
 			</div>
 			<div class="flex items-center gap-2">
+				<Button variant="ghost" size="sm" href="/{slug}/projects/work-orders?project={projectId}">{m['work_orders.title']()}</Button>
 				<Button variant="ghost" size="sm" href="/{slug}/projects/{projectId}/wiki" title={m['wiki.title']()} data-testid="wiki-entry"
 					><BookOpen size={14} /><span class="hidden sm:inline">{m['wiki.title']()}</span></Button
 				>

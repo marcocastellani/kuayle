@@ -9,13 +9,13 @@
 		slug,
 		offerId,
 		projectId = '',
-		writable = false
-	}: { slug: string; offerId: string; projectId?: string; writable?: boolean } = $props();
+		writable = false,
+		kinds = ['offer', 'order']
+	}: { slug: string; offerId: string; projectId?: string; writable?: boolean; kinds?: DocumentKind[] } = $props();
 
 	let busy = $state(false);
 	let message = $state('');
 	let failed = $state(false);
-	const kinds: DocumentKind[] = ['offer', 'order'];
 
 	async function download(kind: DocumentKind) {
 		busy = true;

@@ -1,20 +1,23 @@
 package dto
 
+import "github.com/kuayle/kuayle-backend/internal/domain"
+
 type UserPreferencesResponse struct {
-	FontSize                  string                          `json:"font_size"`
-	PointerCursors            bool                            `json:"pointer_cursors"`
-	ThemeMode                 string                          `json:"theme_mode"`
-	LightTheme                string                          `json:"light_theme"`
-	DarkTheme                 string                          `json:"dark_theme"`
-	WorkflowSortMode          string                          `json:"workflow_sort_mode"`
-	WorkflowSortOrder         []string                        `json:"workflow_sort_order"`
-	TeamWorkflowSortOverrides map[string]WorkflowSortOverride `json:"team_workflow_sort_overrides"`
-	RecentDueDates            []string                        `json:"recent_due_dates"`
-	IssuesGroupBy             string                          `json:"issues_group_by"`
-	BrowserNotifications      bool                            `json:"browser_notifications"`
-	PushNotifications         bool                            `json:"push_notifications"`
-	WorkflowEditorPanelOpen   bool                            `json:"workflow_editor_panel_open"`
-	NotificationSound         string                          `json:"notification_sound"`
+	FontSize                  string                           `json:"font_size"`
+	PointerCursors            bool                             `json:"pointer_cursors"`
+	ThemeMode                 string                           `json:"theme_mode"`
+	LightTheme                string                           `json:"light_theme"`
+	DarkTheme                 string                           `json:"dark_theme"`
+	WorkflowSortMode          string                           `json:"workflow_sort_mode"`
+	WorkflowSortOrder         []string                         `json:"workflow_sort_order"`
+	TeamWorkflowSortOverrides map[string]WorkflowSortOverride  `json:"team_workflow_sort_overrides"`
+	RecentDueDates            []string                         `json:"recent_due_dates"`
+	IssuesGroupBy             string                           `json:"issues_group_by"`
+	BrowserNotifications      bool                             `json:"browser_notifications"`
+	PushNotifications         bool                             `json:"push_notifications"`
+	WorkflowEditorPanelOpen   bool                             `json:"workflow_editor_panel_open"`
+	NotificationSound         string                           `json:"notification_sound"`
+	WorkOrderList             *domain.WorkOrderListPreferences `json:"work_order_list,omitempty"`
 	// NotificationEvents always carries every event key.
 	NotificationEvents map[string]bool `json:"notification_events"`
 	// Timezone is the user's IANA zone, empty when unset.
@@ -36,6 +39,7 @@ type UpdatePreferencesRequest struct {
 	PushNotifications         *bool                            `json:"push_notifications"`
 	WorkflowEditorPanelOpen   *bool                            `json:"workflow_editor_panel_open"`
 	NotificationSound         *string                          `json:"notification_sound" validate:"omitempty,oneof=off chime bell pop drop pulse"`
+	WorkOrderList             *domain.WorkOrderListPreferences `json:"work_order_list"`
 	// NotificationEvents is merged onto the stored map; unknown keys are refused.
 	NotificationEvents *map[string]bool `json:"notification_events"`
 	// Timezone is an IANA zone name; the service refuses unknown names.

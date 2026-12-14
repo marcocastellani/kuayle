@@ -228,6 +228,62 @@ func TestCommercialClientsHTTP(t *testing.T) {
 		request(member, "GET", documentPath, "", 404)
 		require.Equal(t, document, request(owner, "GET", documentPath, "", 200))
 
+		{ // Work orders have independent terms and scoped codes.
+			require.NoError(t, workspaces.SetManagementProfile(ctx, ws, domain.ManagementGrant{UserID: member, Profile: "commercial"}, false))
+			require.NoError(t, workspaces.SetManagementProfile(ctx, ws, domain.ManagementGrant{UserID: member, Profile: "pm", ProjectID: &fixed}, false))
+			root := "/api/workspaces/" + ws.String() + "/commercial/work-orders"
+			summary := map[string]any{
+				"project_id": fixed, "client_id": client.ID, "offer_id": offer.ID,
+				"description": "Installation", "model": "fixed", "amount_cents": 24500,
+				"starts_on": "2026-07-01", "due_on": "2026-07-15", "budget_minutes": 120,
+			}
+			input := func() string {
+				body, err := json.Marshal(summary)
+				require.NoError(t, err)
+				return string(body)
+			}
+			type workOrderResponse struct {
+				ID     uuid.UUID `json:"id"`
+				Code   string    `json:"code"`
+				Status string    `json:"status"`
+			}
+			request(member, "POST", root, input(), 403)
+			var fixedOrder, hourlyOrder workOrderResponse
+			first := request(owner, "POST", root, input(), 201)
+			require.NoError(t, json.Unmarshal([]byte(first), &fixedOrder))
+			require.Regexp(t, `^COM-[0-9]{4}-[0-9]{4,}$`, fixedOrder.Code)
+			require.Equal(t, "draft", fixedOrder.Status)
+			require.Contains(t, first, `"client_name":"Acme"`)
+			summary["code"], summary["description"], summary["model"], summary["amount_cents"] = "CUSTOM-1", "Support", "hourly", 12800
+			require.NoError(t, json.Unmarshal([]byte(request(owner, "POST", root, input(), 201)), &hourlyOrder))
+			require.NotEqual(t, fixedOrder.ID, hourlyOrder.ID)
+			require.Equal(t, "CUSTOM-1", hourlyOrder.Code)
+			request(owner, "PATCH", root+"/"+fixedOrder.ID.String(), `{"description":"Updated installation","amount_cents":26000}`, 200)
+			require.Contains(t, request(owner, "GET", root+"/"+fixedOrder.ID.String(), "", 200), `"description":"Updated installation"`)
+			require.Contains(t, request(owner, "GET", root+"/"+hourlyOrder.ID.String(), "", 200), `"amount_cents":12800`)
+			list := request(member, "GET", root+"?project_id="+fixed.String(), "", 200)
+			require.Contains(t, list, hourlyOrder.ID.String())
+			require.NotContains(t, list, "amount_cents")
+			require.NotContains(t, list, "offer_id")
+			require.Contains(t, request(member, "GET", root+"/"+fixedOrder.ID.String(), "", 200), `"can_edit":false`)
+			request(member, "PATCH", root+"/"+fixedOrder.ID.String(), `{"description":"Denied"}`, 403)
+			request(guest, "GET", root+"/"+fixedOrder.ID.String(), "", 403)
+			summary["project_id"], summary["code"] = delegated, "custom-1"
+			request(owner, "POST", root, input(), 409)
+			restrictedTeam, restrictedProject := uuid.New(), uuid.New()
+			db.MustExec(`INSERT INTO teams(id,workspace_id,name,key,is_private) VALUES ($1,$2,'Restricted','RST',true)`, restrictedTeam, ws)
+			db.MustExec(`INSERT INTO projects(id,workspace_id,name,team_id) VALUES ($1,$2,'Restricted',$3)`, restrictedProject, ws, restrictedTeam)
+			summary["project_id"], summary["code"] = restrictedProject, "RESTRICTED"
+			var restricted workOrderResponse
+			require.NoError(t, json.Unmarshal([]byte(request(owner, "POST", root, input(), 201)), &restricted))
+			require.NotContains(t, request(member, "GET", root, "", 200), restricted.ID.String())
+			request(member, "GET", root+"/"+restricted.ID.String(), "", 404)
+			request(member, "GET", root+"?project_id="+restrictedProject.String(), "", 404)
+			otherRoot := "/api/workspaces/" + other.String() + "/commercial/work-orders"
+			require.Equal(t, "[]\n", request(member, "GET", otherRoot, "", 200))
+			request(member, "GET", otherRoot+"/"+fixedOrder.ID.String(), "", 404)
+		}
+
 	}
 
 	path := base + "/" + client.ID.String()

@@ -209,7 +209,7 @@ func (h *IssueHandler) Create(c *echo.Context) error {
 
 	issue, err := h.issueSvc.Create(c.Request().Context(), ws.ID, userID, req)
 	if err != nil {
-		return response.Error(c, http.StatusBadRequest, "BAD_REQUEST", err.Error())
+		return createIssueWorkOrderError(c, err, req.WorkOrderID)
 	}
 
 	resp := toIssueResponse(*issue)
@@ -234,7 +234,7 @@ func (h *IssueHandler) CreateSubIssue(c *echo.Context) error {
 	userID := middleware.GetUserID(c)
 	issue, err := h.issueSvc.CreateSubIssue(c.Request().Context(), ws.ID, userID, c.Param("identifier"), req)
 	if err != nil {
-		return response.Error(c, http.StatusBadRequest, "BAD_REQUEST", err.Error())
+		return createIssueWorkOrderError(c, err, req.WorkOrderID)
 	}
 
 	resp := toIssueResponse(*issue)
@@ -259,7 +259,7 @@ func (h *IssueHandler) BulkCreateSubIssues(c *echo.Context) error {
 	userID := middleware.GetUserID(c)
 	issues, err := h.issueSvc.BulkCreateSubIssues(c.Request().Context(), ws.ID, userID, c.Param("identifier"), req)
 	if err != nil {
-		return response.Error(c, http.StatusBadRequest, "BAD_REQUEST", err.Error())
+		return createIssueWorkOrderError(c, err, nil)
 	}
 
 	resp := make([]dto.IssueResponse, len(issues))

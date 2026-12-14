@@ -9,6 +9,7 @@
 	import { commercialAccess } from '$lib/api/commercial';
 	import { m } from '$lib/features/i18n/messages';
 	import ClientDirectory from './ClientDirectory.svelte';
+	import ClientWorkOrderHistory from './ClientWorkOrderHistory.svelte';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { Ellipsis } from '@lucide/svelte';
 
@@ -205,6 +206,7 @@
 						{/if}
 						{#if expanded === client.id}
 							<ClientDirectory {slug} clientId={client.id} {writable} />
+							<ClientWorkOrderHistory {slug} clientId={client.id} />
 						{/if}
 					</li>
 				{/each}
