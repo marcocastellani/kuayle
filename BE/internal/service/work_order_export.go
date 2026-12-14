@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"context"
+	"math"
 	"slices"
 
 	"github.com/google/uuid"
@@ -47,6 +48,21 @@ func sheetStatus(status domain.WorkOrderStatus, locale string) string {
 		label = sheetLabel{"Closed", "Chiusa", "已关闭", "已關閉"}
 	}
 	return label.localize(locale)
+}
+
+// sheetBudgetStatus uses the thresholds of the list: regular below 80%,
+// attention up to 100% and exceeded beyond. Without a budget it is empty.
+func sheetBudgetStatus(status, locale string) string {
+	switch status {
+	case "regular":
+		return (sheetLabel{"On track", "Regolare", "正常", "正常"}).localize(locale)
+	case "attention":
+		return (sheetLabel{"Attention", "Attenzione", "注意", "注意"}).localize(locale)
+	case "over_budget":
+		return (sheetLabel{"Budget exceeded", "Budget superato", "预算超支", "預算超支"}).localize(locale)
+	default:
+		return ""
+	}
 }
 
 func sheetModel(model, locale string) string {
@@ -120,6 +136,29 @@ var workOrderSheetColumns = []workOrderSheetColumn{
 				return xlsx.Number(float64(*order.ConsumedMinutes) / 60)
 			}
 			return xlsx.Cell{}
+		}},
+	// The list's progress column shows hours against the budget, the
+	// consumption and its status; the file keeps those as separate columns.
+	{id: "progress", header: sheetLabel{"Budget hours", "Budget ore", "预算工时", "預算工時"},
+		hasAccess: func(order domain.WorkOrder) bool { return order.ConsumedMinutes != nil },
+		value: func(order domain.WorkOrder, _ string) xlsx.Cell {
+			if order.BudgetMinutes != nil {
+				return xlsx.Number(float64(*order.BudgetMinutes) / 60)
+			}
+			return xlsx.Cell{}
+		}},
+	{id: "progress", header: sheetLabel{"Consumption (%)", "Consumo (%)", "消耗（%）", "消耗（%）"},
+		hasAccess: func(order domain.WorkOrder) bool { return order.ConsumedMinutes != nil },
+		value: func(order domain.WorkOrder, _ string) xlsx.Cell {
+			if order.BudgetMinutes != nil && *order.BudgetMinutes > 0 && order.ConsumedMinutes != nil {
+				return xlsx.Number(math.Round(float64(*order.ConsumedMinutes) * 100 / float64(*order.BudgetMinutes)))
+			}
+			return xlsx.Cell{}
+		}},
+	{id: "progress", header: sheetLabel{"Budget status", "Stato budget", "预算状态", "預算狀態"},
+		hasAccess: func(order domain.WorkOrder) bool { return order.ConsumedMinutes != nil },
+		value: func(order domain.WorkOrder, locale string) xlsx.Cell {
+			return textCell(sheetBudgetStatus(order.BudgetStatus, locale))
 		}},
 	{id: "planned", header: sheetLabel{"Planned hours", "Ore pianificate", "计划工时", "計畫工時"},
 		hasAccess: func(order domain.WorkOrder) bool { return order.PlannedMinutes != nil },
