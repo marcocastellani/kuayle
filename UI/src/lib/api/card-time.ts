@@ -1,6 +1,7 @@
 import { api } from './client';
 
 export interface CardTimeEntry {
+	budget_exceeded?: boolean;
 	id: string;
 	work_order_id: string;
 	worked_on: string;

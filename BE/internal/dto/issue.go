@@ -49,21 +49,20 @@ type DuplicateIssueRequest struct {
 }
 
 type UpdateIssueRequest struct {
-	TeamID      *string    `json:"team_id,omitempty" validate:"omitempty,uuid"`
-	Title       *string    `json:"title" validate:"omitempty,min=1,max=500"`
-	Description *string    `json:"description"`
-	Status      *string    `json:"status" validate:"omitempty,max=100"` // a team status name or slug; see IssueService.statusByName
-	StatusID    *string    `json:"status_id" validate:"omitempty,uuid"`
-	Priority    *int       `json:"priority" validate:"omitempty,min=0,max=4"`
-	AssigneeID  *string    `json:"assignee_id" validate:"omitempty,uuid"`
-	AssigneeIDs []string   `json:"assignee_ids" validate:"omitempty,dive,uuid"`
-	ProjectID   *string    `json:"project_id" validate:"omitempty,uuid"`
-	WorkOrderID *uuid.UUID `json:"work_order_id,omitempty"`
-	CycleID     *string    `json:"cycle_id" validate:"omitempty,uuid"`
-	LabelIDs    []string   `json:"label_ids" validate:"omitempty,dive,uuid"`
-	ParentID    *string    `json:"parent_id" validate:"omitempty,uuid"`
-	DueDate     *string    `json:"due_date"`
-	SortOrder   *float64   `json:"sort_order"`
+	TeamID      *string  `json:"team_id,omitempty" validate:"omitempty,uuid"`
+	Title       *string  `json:"title" validate:"omitempty,min=1,max=500"`
+	Description *string  `json:"description"`
+	Status      *string  `json:"status" validate:"omitempty,max=100"` // a team status name or slug; see IssueService.statusByName
+	StatusID    *string  `json:"status_id" validate:"omitempty,uuid"`
+	Priority    *int     `json:"priority" validate:"omitempty,min=0,max=4"`
+	AssigneeID  *string  `json:"assignee_id" validate:"omitempty,uuid"`
+	AssigneeIDs []string `json:"assignee_ids" validate:"omitempty,dive,uuid"`
+	ProjectID   *string  `json:"project_id" validate:"omitempty,uuid"`
+	CycleID     *string  `json:"cycle_id" validate:"omitempty,uuid"`
+	LabelIDs    []string `json:"label_ids" validate:"omitempty,dive,uuid"`
+	ParentID    *string  `json:"parent_id" validate:"omitempty,uuid"`
+	DueDate     *string  `json:"due_date"`
+	SortOrder   *float64 `json:"sort_order"`
 }
 
 type IssueResponse struct {

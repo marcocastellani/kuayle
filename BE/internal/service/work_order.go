@@ -12,7 +12,7 @@ import (
 func validateWorkOrder(order *domain.WorkOrder, creating bool) error {
 	order.Code = strings.TrimSpace(order.Code)
 	order.Description = strings.TrimSpace(order.Description)
-	if order.ProjectID == uuid.Nil || order.ClientID == uuid.Nil || (order.OfferID != nil && *order.OfferID == uuid.Nil) ||
+	if order.ProjectID == uuid.Nil || (order.ClientID == nil || *order.ClientID == uuid.Nil) || (order.OfferID != nil && *order.OfferID == uuid.Nil) ||
 		len(order.Description) == 0 || len(order.Description) > 4000 || len(order.Code) > 100 ||
 		(!creating && order.Code == "") || strings.IndexByte(order.Code, 0) >= 0 || strings.IndexByte(order.Description, 0) >= 0 ||
 		(order.Model != "fixed" && order.Model != "hourly") || order.AmountCents == nil ||
@@ -27,7 +27,7 @@ func validateWorkOrder(order *domain.WorkOrder, creating bool) error {
 
 func (s *CommercialService) CreateWorkOrder(ctx context.Context, ws uuid.UUID, input dto.WorkOrderCreateRequest) (domain.WorkOrder, error) {
 	order := domain.WorkOrder{
-		ID: uuid.New(), ProjectID: input.ProjectID, ClientID: input.ClientID,
+		ID: uuid.New(), ProjectID: input.ProjectID, ClientID: &input.ClientID,
 		OfferID: input.OfferID, Code: input.Code, Description: input.Description,
 		StartsOn: input.StartsOn, DueOn: input.DueOn, Model: input.Model,
 		AmountCents: input.AmountCents, BudgetMinutes: input.BudgetMinutes,
@@ -45,7 +45,7 @@ func (s *CommercialService) UpdateWorkOrder(ctx context.Context, ws, id uuid.UUI
 			return ErrInvalidCommercial
 		}
 		if input.ClientID != nil {
-			order.ClientID = *input.ClientID
+			order.ClientID = input.ClientID
 		}
 		if input.OfferID.Set {
 			order.OfferID = input.OfferID.Value

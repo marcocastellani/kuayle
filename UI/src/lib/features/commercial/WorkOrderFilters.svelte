@@ -32,6 +32,7 @@
 	const sortOptions = $derived<{ value: WorkOrderSort; label: string }[]>([
 		{ value: 'code', label: m['work_orders.code']() },
 		{ value: 'due_on', label: m['issue.due_date']() },
+		{ value: 'available', label: m['work_orders.sort_available']() },
 		...(canReadAmount ? [{ value: 'amount_desc' as const, label: m['work_orders.sort_amount']() }] : [])
 	]);
 </script>
@@ -84,8 +85,9 @@
 				options={[
 					{ value: 'all', label: m['work_orders.all_types']() },
 					{ value: 'fixed', label: m['commercial.fixed']() },
-					{ value: 'hourly', label: m['commercial.hourly']() }
-				] satisfies { value: 'all' | WorkOrderModel; label: string }[]}
+					{ value: 'hourly', label: m['commercial.hourly']() },
+					{ value: 'internal', label: m['work_orders.internal']() }
+				] satisfies { value: 'all' | WorkOrderModel | 'internal'; label: string }[]}
 			/>
 		</div>
 		{#if billingStatuses.length}

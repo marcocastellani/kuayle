@@ -24,7 +24,8 @@ func workOrderListQuery(c *echo.Context) domain.WorkOrderListQuery {
 	return domain.WorkOrderListQuery{
 		Client: c.QueryParam("client"), Search: c.QueryParam("q"), Status: domain.WorkOrderStatus(c.QueryParam("status")),
 		From: c.QueryParam("from"), To: c.QueryParam("to"), Model: c.QueryParam("model"),
-		Billing: c.QueryParam("billing_status"), HideClosed: c.QueryParam("hide_closed") == "true", Sort: c.QueryParam("sort"),
+		Billing: c.QueryParam("billing_status"), HideClosed: c.QueryParam("hide_closed") == "true",
+		Sort: c.QueryParam("sort"), Quick: c.QueryParam("quick"),
 	}
 }
 
@@ -34,8 +35,11 @@ func (h *CommercialHandler) ListWorkOrders(c *echo.Context) error {
 		return commercialError(c, err)
 	}
 	query := workOrderListQuery(c)
-	orders, err := h.service.ListFilteredWorkOrders(c.Request().Context(), middleware.GetWorkspace(c).ID, project, query)
-	return commercialResponse(c, http.StatusOK, orders, err)
+	selection, err := h.service.SelectWorkOrders(c.Request().Context(), middleware.GetWorkspace(c).ID, project, query)
+	if c.QueryParam("include_counts") == "true" {
+		return commercialResponse(c, http.StatusOK, selection, err)
+	}
+	return commercialResponse(c, http.StatusOK, selection.Orders, err)
 }
 
 func (h *CommercialHandler) GetWorkOrder(c *echo.Context) error {

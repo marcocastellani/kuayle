@@ -29,7 +29,12 @@ func (r *ClientRepository) GetWorkOrderOverview(ctx context.Context, ws, id uuid
 			return ErrRoleGrant
 		}
 		access.apply(&order)
-		overview.Order = order
+		rows := []domain.WorkOrder{order}
+		if err := populateWorkOrderProgress(ctx, tx, ws, rows); err != nil {
+			return err
+		}
+		overview.CanReadEconomics = access.rates || access.billing
+		overview.Order = rows[0]
 		if err := tx.GetContext(ctx, &overview.ProjectName, `SELECT name FROM projects WHERE workspace_id=$1 AND id=$2`, ws, project); err != nil {
 			return err
 		}

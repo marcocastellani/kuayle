@@ -8,7 +8,7 @@
 	import { formatBudgetHours } from '$lib/features/commercial/work-order-budget-format';
 	import { getLocale, m } from '$lib/features/i18n/messages';
 
-	let { slug, issueId }: { slug: string; issueId: string } = $props();
+	let { slug, issueId, onRecorded }: { slug: string; issueId: string; onRecorded: () => void } = $props();
 
 	let open = $state(false);
 	let loading = $state(false);
@@ -18,6 +18,7 @@
 	let workedOn = $state('');
 	let note = $state('');
 	let error = $state('');
+	let budgetExceeded = $state(false);
 	let retry: { payload: string; requestId: string } | undefined;
 	const id = $props.id();
 
@@ -39,6 +40,7 @@
 
 	async function load() {
 		error = '';
+		budgetExceeded = false;
 		loading = true;
 		entries = [];
 		try {
@@ -66,6 +68,8 @@
 			hours = undefined;
 			note = '';
 			retry = undefined;
+			budgetExceeded = result.budget_exceeded === true;
+			onRecorded();
 		} catch (reason) {
 			const code = (reason as { error?: { code?: string } } | undefined)?.error?.code;
 			error = code === 'WORK_ORDER_INACTIVE' ? m['card_time.no_active_order']() : m['card_time.save_error']();
@@ -86,6 +90,7 @@
 			<Dialog.Title>{m['card_time.title']()}</Dialog.Title>
 		</Dialog.Header>
 		{#if error}<p role="alert" class="text-sm text-destructive">{error}</p>{/if}
+		{#if budgetExceeded}<p role="status" class="text-sm font-medium text-destructive">{m['work_progress.recorded_over']()}</p>{/if}
 		<form class="mobile-touch-targets grid gap-3" onsubmit={save}>
 			<div class="grid gap-3 sm:grid-cols-2">
 				<div class="space-y-1">

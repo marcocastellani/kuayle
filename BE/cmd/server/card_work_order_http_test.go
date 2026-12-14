@@ -167,7 +167,20 @@ func TestCardWorkOrderHTTP(t *testing.T) {
 	request(owner, "PATCH", associationPath(future.ID), assignment(active), 409)
 	request(owner, "GET", "/api/workspaces/"+otherWorkspace.String()+"/commercial/cards/"+linked.ID+"/work-order", "", 404)
 
+	boardPath := root + "/commercial/cards/work-order-indicators"
+	boardBody := fmt.Sprintf(`{"card_ids":[%q,%q,%q]}`, linked.ID, future.ID, uuid.New())
+	board := request(contributor, "POST", boardPath, boardBody, 200)
+	require.Contains(t, board, linked.ID)
+	require.Contains(t, board, `"code":"WORK-A"`)
+	require.Contains(t, board, `"status":"closed"`)
+	require.Contains(t, board, future.ID)
+	require.Contains(t, board, `"work_order":null`)
+	require.NotContains(t, board, "amount_cents")
+	request(uuid.Nil, "POST", boardPath, boardBody, 403)
+	require.JSONEq(t, "[]", request(owner, "POST", "/api/workspaces/"+otherWorkspace.String()+"/commercial/cards/work-order-indicators", boardBody, 200))
+
 	db.MustExec(`DELETE FROM team_members WHERE team_id=$1 AND user_id=$2`, team, contributor)
+	require.JSONEq(t, "[]", request(contributor, "POST", boardPath, boardBody, 200))
 	request(contributor, "GET", associationPath(linked.ID), "", 404)
 	request(contributor, "PATCH", associationPath(future.ID), assignment(active), 404)
 

@@ -10,9 +10,10 @@ type CardTimeInput struct {
 }
 
 type CardTimeEntry struct {
-	ID          uuid.UUID `json:"id" db:"id"`
-	WorkOrderID uuid.UUID `json:"work_order_id" db:"work_order_id"`
-	WorkedOn    string    `json:"worked_on" db:"worked_on"`
-	Minutes     int       `json:"minutes" db:"minutes"`
-	Note        string    `json:"note" db:"note"`
+	BudgetExceeded bool      `json:"budget_exceeded,omitempty" db:"-"`
+	ID             uuid.UUID `json:"id" db:"id"`
+	WorkOrderID    uuid.UUID `json:"work_order_id" db:"work_order_id"`
+	WorkedOn       string    `json:"worked_on" db:"worked_on"`
+	Minutes        int       `json:"minutes" db:"minutes"`
+	Note           string    `json:"note" db:"note"`
 }

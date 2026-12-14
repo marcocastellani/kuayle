@@ -114,7 +114,7 @@ func (r *ClientRepository) AddCardTime(ctx context.Context, workspace, card uuid
 			if entry.WorkedOn != input.WorkedOn || entry.Minutes != input.Minutes || entry.Note != input.Note {
 				return ErrCardTimeReplay
 			}
-			return nil
+			return updateTimeBudgetAlert(ctx, tx, workspace, *project, card, team, &entry, false)
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
 			return err
@@ -129,11 +129,14 @@ func (r *ClientRepository) AddCardTime(ctx context.Context, workspace, card uuid
 		if status != domain.WorkOrderActive {
 			return ErrWorkOrderInactive
 		}
-		return tx.GetContext(ctx, &entry, `INSERT INTO commercial_time_entries
+		if err := tx.GetContext(ctx, &entry, `INSERT INTO commercial_time_entries
 			(id,workspace_id,project_id,issue_id,team_id,work_order_id,author_id,request_id,worked_on,minutes,note)
 			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
 			RETURNING `+cardTimeColumns, uuid.New(), workspace, *project, card, team, *order, actor.UserID,
-			input.RequestID, input.WorkedOn, input.Minutes, input.Note)
+			input.RequestID, input.WorkedOn, input.Minutes, input.Note); err != nil {
+			return err
+		}
+		return updateTimeBudgetAlert(ctx, tx, workspace, *project, card, team, &entry, true)
 	})
 	return entry, err
 }

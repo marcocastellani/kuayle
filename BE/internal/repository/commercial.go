@@ -15,6 +15,19 @@ import (
 )
 
 var ErrCommercialTerms = errors.New("change is incompatible with the commercial agreement")
+var ErrInternalProjectCommercial = errors.New("an internal project does not have commercial terms")
+
+func requireCommercialProject(ctx context.Context, tx *sqlx.Tx, ws, project uuid.UUID) error {
+	var internal bool
+	if err := tx.GetContext(ctx, &internal, `SELECT is_internal FROM projects WHERE workspace_id=$1 AND id=$2`, ws, project); err != nil {
+		return err
+	}
+	if internal {
+		return ErrInternalProjectCommercial
+	}
+	return nil
+}
+
 var ErrCommercialOfferNotLinked = errors.New("link the offer to a project before uploading documents")
 var ErrCommercialReplay = errors.New("change request ID is already in use")
 
@@ -117,6 +130,9 @@ func (r *ClientRepository) ListOffers(ctx context.Context, ws, scope uuid.UUID) 
 
 func (r *ClientRepository) CreateAgreement(ctx context.Context, ws, project uuid.UUID, agreement domain.CommercialAgreement, newOffer *domain.CommercialOffer) error {
 	return r.commercialTx(ctx, ws, project, "rates:write", func(tx *sqlx.Tx) error {
+		if err := requireCommercialProject(ctx, tx, ws, project); err != nil {
+			return err
+		}
 		allowed, err := managementAllows(ctx, tx, ws, project, "offers:write")
 		if err != nil {
 			return err

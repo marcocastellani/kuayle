@@ -11,6 +11,7 @@ type CreateProjectRequest struct {
 	TargetDate  *string `json:"target_date"`
 	Color       *string `json:"color" validate:"omitempty,max=7,hexcolor|eq="`
 	Icon        *string `json:"icon" validate:"omitempty,max=50"`
+	IsInternal  bool    `json:"is_internal,omitempty"`
 }
 
 type UpdateProjectRequest struct {
@@ -39,6 +40,7 @@ type ProjectResponse struct {
 	SortOrder   float64                  `json:"sort_order"`
 	Color       *string                  `json:"color"`
 	Icon        *string                  `json:"icon"`
+	IsInternal  bool                     `json:"is_internal,omitempty"`
 	Progress    *ProjectProgressResponse `json:"progress,omitempty"`
 	CreatedAt   time.Time                `json:"created_at"`
 	UpdatedAt   time.Time                `json:"updated_at"`

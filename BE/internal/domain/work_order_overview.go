@@ -27,12 +27,13 @@ type WorkOrderTermsChange struct {
 }
 
 type WorkOrderOverview struct {
-	Order           WorkOrder               `json:"order"`
-	ProjectName     string                  `json:"project_name"`
-	Managers        []WorkOrderManager      `json:"managers"`
-	Offer           *CommercialOffer        `json:"offer,omitempty"`
-	SharedDocuments []string                `json:"shared_documents,omitempty"`
-	Attachments     *[]WorkOrderAttachment  `json:"attachments,omitempty"`
-	CanAttach       bool                    `json:"can_attach"`
-	Changes         *[]WorkOrderTermsChange `json:"changes,omitempty"`
+	Order            WorkOrder               `json:"order"`
+	ProjectName      string                  `json:"project_name"`
+	Managers         []WorkOrderManager      `json:"managers"`
+	Offer            *CommercialOffer        `json:"offer,omitempty"`
+	SharedDocuments  []string                `json:"shared_documents,omitempty"`
+	Attachments      *[]WorkOrderAttachment  `json:"attachments,omitempty"`
+	CanReadEconomics bool                    `json:"can_read_economics"`
+	CanAttach        bool                    `json:"can_attach"`
+	Changes          *[]WorkOrderTermsChange `json:"changes,omitempty"`
 }

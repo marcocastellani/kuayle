@@ -6,7 +6,7 @@
 	import { m } from '$lib/features/i18n/messages';
 	import { workOrderStatusLabel } from '$lib/features/commercial/work-order-status';
 
-	let { slug, issueId, projectId }: { slug: string; issueId: string; projectId: string | null } = $props();
+	let { slug, issueId, projectId, onChanged }: { slug: string; issueId: string; projectId: string | null; onChanged: () => void } = $props();
 	let association = $state<CardWorkOrder>();
 	let options = $state<{value: string; label: string}[]>([]);
 	let destination = $state('');
@@ -42,6 +42,7 @@
 		error = '';
 		try {
 			association = await assignCardWorkOrder(slug, issueId, destination);
+			onChanged();
 		} catch {
 			error = m['commercial.save_error']();
 		} finally {

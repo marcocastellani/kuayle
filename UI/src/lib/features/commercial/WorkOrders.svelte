@@ -6,7 +6,7 @@
 	import { commercialAccess } from '$lib/api/commercial';
 	import { getPreferences, updatePreferences, type WorkOrderListPreferences } from '$lib/api/preferences';
 	import { listProjects } from '$lib/api/projects';
-	import { listWorkOrders, workOrderQueryParams, type WorkOrder, type WorkOrderListQuery } from '$lib/api/work-orders';
+	import { exportWorkOrders, listWorkOrders, listWorkOrderSelection, workOrderQueryParams, type WorkOrder, type WorkOrderListQuery, type WorkOrderQuickCounts, type WorkOrderQuickFilter } from '$lib/api/work-orders';
 	import SidebarToggle from '$lib/components/layout/SidebarToggle.svelte';
 	import PageTitle from '$lib/components/shared/PageTitle.svelte';
 	import { Badge } from '$lib/components/ui/badge';
@@ -19,6 +19,7 @@
 	import ProjectBudgetPanel from './ProjectBudgetPanel.svelte';
 	import WorkOrderBudgetDialog from './WorkOrderBudgetDialog.svelte';
 	import WorkOrderForm from './WorkOrderForm.svelte';
+	import WorkOrderBudgetProgress from './WorkOrderBudgetProgress.svelte';
 	import WorkOrderFilters from './WorkOrderFilters.svelte';
 	import WorkOrderTotals from './WorkOrderTotals.svelte';
 	import { formatBudgetHours } from './work-order-budget-format';
@@ -29,11 +30,22 @@
 	let { slug, projectId }: { slug: string; projectId: string } = $props();
 
 	let orders = $state<WorkOrder[]>([]);
+	let quickCounts = $state<WorkOrderQuickCounts>();
+	let lastLoadedQuery: string | undefined;
+	const quickFilters: { id: 'all' | WorkOrderQuickFilter; label: string }[] = [
+		{ id: 'all', label: m['work_orders.quick_all']() },
+		{ id: 'active', label: m['work_orders.quick_active']() },
+		{ id: 'attention', label: m['work_orders.quick_attention']() },
+		{ id: 'over_budget', label: m['work_orders.quick_over']() },
+		{ id: 'suspended', label: m['work_orders.quick_suspended']() },
+		{ id: 'closed', label: m['work_orders.quick_closed']() }
+	];
 	let projects = $state<Project[]>([]);
 	let canCreate = $state(false);
 	let loading = $state(true);
 	let loadError = $state('');
 	let accessError = $state('');
+	let exporting = $state(false);
 	const perPage = 25;
 	const initialQuery = untrack(() => page.url.searchParams);
 	let filters = $state<WorkOrderListQuery>(readWorkOrderFilters(initialQuery));
@@ -98,8 +110,9 @@
 			const saved = preferences?.work_order_list;
 			if (saved && !interacted) {
 				const { columns, group_by, ...savedFilters } = saved;
-				selectedColumns = workOrderColumns.filter((column) => columns.includes(column));
-				if (!workOrderFilterKeys.some((key) => initialQuery.has(key))) filters = savedFilters;
+				const configuredColumns = Array.isArray(columns) ? columns : workOrderColumns;
+				selectedColumns = workOrderColumns.filter((column) => configuredColumns.includes(column));
+				if (initialQuery.get('view') !== '1' && !workOrderFilterKeys.some((key) => initialQuery.has(key))) filters = savedFilters;
 				if (!initialQuery.has('group')) groupBy = group_by;
 			}
 
@@ -118,7 +131,8 @@
 		void refresh;
 		void refreshRows;
 		let current = true;
-		loading = true;
+		const queryKey = workOrderQueryParams(scope, query).toString();
+		loading = lastLoadedQuery !== queryKey;
 		loadError = '';
 		if (query.from && query.to && query.from > query.to) {
 			orders = [];
@@ -127,9 +141,12 @@
 			return;
 		}
 		const delay = setTimeout(() => {
-			listWorkOrders(workspace, scope, query)
-				.then((items) => {
-					if (current) orders = items ?? [];
+			listWorkOrderSelection(workspace, scope, query)
+				.then((selection) => {
+					if (!current) return;
+					lastLoadedQuery = queryKey;
+					orders = selection.orders ?? [];
+					quickCounts = selection.counts;
 				})
 				.catch((reason) => {
 					if (!current) return;
@@ -156,22 +173,22 @@
 		}
 		if (pageNumber > 1) url.searchParams.set('page', String(pageNumber));
 		else url.searchParams.delete('page');
-		if (groupBy === 'client') url.searchParams.set('group', groupBy);
-		else url.searchParams.delete('group');
+		url.searchParams.set('group', groupBy);
+		url.searchParams.set('view', '1');
 		replaceState(url, page.state);
 	}
 
-	function saveListPreferences() {
+	function saveListPreferences(debounce = false) {
 		interacted = true;
 		if (activeFilters.from && activeFilters.to && activeFilters.from > activeFilters.to) return;
 		const value: WorkOrderListPreferences = { ...activeFilters, columns: [...selectedColumns], group_by: groupBy };
 		clearTimeout(preferenceTimer);
-		preferenceTimer = setTimeout(() => {
-			preferenceWrites = preferenceWrites
-				.catch(() => {})
-				.then(() => updatePreferences({ work_order_list: value }))
+		const persist = () => {
+			preferenceWrites = preferenceWrites.then(() => updatePreferences({ work_order_list: value }))
 				.catch(() => { accessError = m['commercial.save_error'](); });
-		}, 250);
+		};
+		if (debounce) preferenceTimer = setTimeout(persist, 250);
+		else persist();
 	}
 
 	function setColumn(column: WorkOrderColumn, checked: boolean) {
@@ -183,12 +200,32 @@
 		filters = { ...filters, ...fields };
 		pageNumber = 1;
 		rememberPosition();
-		saveListPreferences();
+		saveListPreferences(fields.client !== undefined || fields.q !== undefined);
 	}
 
 	function updateGrouping(group: WorkOrderGroupBy) {
 		groupBy = group;
 		rememberPosition();
+		saveListPreferences();
+	}
+
+	async function downloadList() {
+		if (exporting) return;
+		exporting = true;
+		accessError = '';
+		try {
+			const { blob, filename } = await exportWorkOrders(slug, projectId, activeFilters, visibleColumns, getLocale());
+			const url = URL.createObjectURL(blob);
+			const link = document.createElement('a');
+			link.href = url;
+			link.download = filename ?? 'work-orders.xlsx';
+			link.click();
+			setTimeout(() => URL.revokeObjectURL(url), 1000);
+		} catch {
+			accessError = m['work_orders.export_failed']();
+		} finally {
+			exporting = false;
+		}
 	}
 
 	function setClientExpanded(id: string, expanded: boolean) {
@@ -224,17 +261,22 @@
 			? orders.map((existing) => (existing.id === order.id ? order : existing))
 			: [...orders, order];
 		closeEditor();
-		if (workOrderQueryParams('', activeFilters).size) refreshRows += 1;
+		refreshRows += 1;
 	}
 
 	function deleteOrder(orderId: string) {
 		orders = orders.filter(({ id }) => id !== orderId);
+		refreshRows += 1;
 		void tick().then(() => pageHeading?.focus());
 	}
 
 	function refreshAccess() {
 		closeEditor();
 		accessError = m['commercial.denied']();
+		orders = [];
+		quickCounts = undefined;
+		lastLoadedQuery = undefined;
+		loading = true;
 		refresh += 1;
 	}
 
@@ -273,7 +315,26 @@
 			onQuery={updateFilters}
 			onGroup={updateGrouping}
 		/>
-		<div class="flex justify-end pt-2">
+		{#if quickCounts}
+			<div role="group" aria-label={m['work_orders.quick_filters']()} class="mobile-touch-targets flex flex-wrap gap-2 pt-3">
+				{#each quickFilters as filter (filter.id)}
+					{@const selected = (filters.quick ?? 'all') === filter.id}
+					<Button
+						variant={selected ? 'default' : 'outline'}
+						size="sm"
+						aria-pressed={selected}
+						onclick={() => updateFilters({ quick: filter.id === 'all' ? undefined : filter.id })}
+					>
+						{filter.label}
+						<span class="font-normal tabular-nums">{quickCounts[filter.id]}</span>
+					</Button>
+				{/each}
+			</div>
+		{/if}
+		<div class="flex flex-wrap justify-end gap-2 pt-2 mobile-touch-targets">
+			<Button variant="outline" size="sm" disabled={exporting || loading || !!loadError} onclick={downloadList}>
+				{m['work_orders.export']()}
+			</Button>
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}
@@ -384,24 +445,33 @@
 				{#if visibleColumns.has('due_on') && order.due_on}
 					<p class="text-xs text-muted-foreground">{m['issue.due_date']()} · {order.due_on}</p>
 				{/if}
+				{#if visibleColumns.has('progress') && order.consumed_minutes != null}
+					<WorkOrderBudgetProgress consumed={order.consumed_minutes} budget={order.budget_minutes ?? null} status={order.budget_status} />
+				{/if}
+				{#if visibleColumns.has('planned') && order.planned_minutes != null}
+					<p class="text-xs text-muted-foreground">{m['work_orders.planned']()} · {formatBudgetHours(order.planned_minutes)}</p>
+					{#if order.forecast_overrun_minutes}
+						<p class="text-xs text-[var(--color-warning)]">{m['work_orders.forecast_overrun']({ hours: formatBudgetHours(order.forecast_overrun_minutes) })}</p>
+					{/if}
+				{/if}
 				{#if visibleColumns.has('available') && order.available_minutes != null}
 					<p class="text-xs text-muted-foreground">{m['work_orders.available']()} · {formatBudgetHours(order.available_minutes)}</p>
 				{/if}
 				{#if visibleColumns.has('billing') && order.billing_status}
 					<p class="text-xs text-muted-foreground">{m['work_orders.billing']()} · {workOrderBillingLabels(order.billing_status)}</p>
 				{/if}
-				{#if visibleColumns.has('project') && !projectId && projectNames.has(order.project_id)}
+				{#if visibleColumns.has('project') && !projectId && (order.project_name || projectNames.has(order.project_id))}
 					<a
 						href="/{slug}/projects/work-orders?project={order.project_id}"
 						class="text-xs text-muted-foreground hover:underline"
 					>
-						{projectNames.get(order.project_id)}
+						{order.project_name || projectNames.get(order.project_id)}
 					</a>
 				{/if}
 			</div>
 			<div class="flex shrink-0 flex-wrap items-center gap-2 mobile-touch-targets">
 				<div class="text-right text-xs text-muted-foreground">
-					{#if visibleColumns.has('model')}<div>{order.model === 'fixed' ? m['commercial.fixed']() : m['commercial.hourly']()}</div>{/if}
+					{#if visibleColumns.has('model')}<div>{order.model === 'fixed' ? m['commercial.fixed']() : order.model === 'hourly' ? m['commercial.hourly']() : m['work_orders.internal']()}</div>{/if}
 					{#if visibleColumns.has('amount') && order.amount_cents != null}<div>{currency.format(order.amount_cents / 100)}</div>{/if}
 				</div>
 				<WorkOrderLifecycle
@@ -418,6 +488,7 @@
 					onUpdate={(minutes) => {
 						orders = orders.map((existing) => existing.id === order.id ? { ...existing, budget_minutes: minutes } : existing);
 						budgetRevision += 1;
+						refreshRows += 1;
 					}}
 				/>
 				{#if order.can_edit}

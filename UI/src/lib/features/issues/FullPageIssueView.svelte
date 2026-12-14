@@ -76,8 +76,7 @@
 	import { taskTone, toneText } from '$lib/features/assistant/task-tone';
 	import { agentTasks, type AgentQueueItem, type TaskState } from '$lib/api/agent-tasks';
 	import { historyActor } from './history-agent';
-	import CardWorkOrder from './CardWorkOrder.svelte';
-	import IssueTimeEntries from './IssueTimeEntries.svelte';
+	import IssueWorkControls from './IssueWorkControls.svelte';
 	import IssueVersionHistory from './IssueVersionHistory.svelte';
 	import IssueMachineActions from '$lib/features/dev-machines/IssueMachineActions.svelte';
 	import IssueMachinePickerDialog from '$lib/features/dev-machines/IssueMachinePickerDialog.svelte';
@@ -1215,13 +1214,9 @@
 					<IssueForgeActivity {slug} identifier={issue.identifier} />
 				</div>
 
-			{#if issue.project_id}
-				{#key issue.id}<div class="mt-4"><CardWorkOrder {slug} issueId={issue.id} projectId={issue.project_id} /></div>{/key}
-			{/if}
-
-			{#if canUpdateIssue}
-				{#key issue.id}<div class="mt-4"><IssueTimeEntries {slug} issueId={issue.id} /></div>{/key}
-			{/if}
+			{#key issue.id}
+				<div class="mt-4"><IssueWorkControls {slug} issueId={issue.id} projectId={issue.project_id ?? null} canLog={canUpdateIssue} /></div>
+			{/key}
 
 			<div class="mt-5"><IssueVersionHistory {slug} identifier={issue.identifier} {members} /></div>
 

@@ -1,16 +1,17 @@
 import type { WorkOrder, WorkOrderListQuery } from '$lib/api/work-orders';
 import { m } from '$lib/features/i18n/messages';
 
-export const workOrderColumns = ['description', 'project', 'model', 'due_on', 'amount', 'available', 'billing'] as const;
+export const workOrderColumns = ['description', 'project', 'model', 'due_on', 'amount', 'available', 'billing', 'progress', 'planned'] as const;
 export type WorkOrderColumn = (typeof workOrderColumns)[number];
 export type WorkOrderGroupBy = 'none' | 'client';
 
-export const workOrderFilterKeys = ['client', 'q', 'status', 'model', 'from', 'to', 'billing_status', 'hide_closed', 'sort'] as const;
+export const workOrderFilterKeys = ['client', 'q', 'status', 'model', 'from', 'to', 'billing_status', 'hide_closed', 'sort', 'quick'] as const;
 
 export function readWorkOrderFilters(params: Pick<URLSearchParams, 'get'>): WorkOrderListQuery {
 	const model = params.get('model');
 	const status = params.get('status');
 	const sort = params.get('sort');
+	const quick = params.get('quick');
 	const date = (key: string) => {
 		const value = params.get(key);
 		return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined;
@@ -19,13 +20,14 @@ export function readWorkOrderFilters(params: Pick<URLSearchParams, 'get'>): Work
 	return {
 		client: params.get('client')?.slice(0, 100),
 		q: params.get('q')?.slice(0, 100),
-		model: model === 'fixed' || model === 'hourly' ? model : undefined,
+		model: model === 'fixed' || model === 'hourly' || model === 'internal' ? model : undefined,
 		status: status === 'active' || status === 'draft' || status === 'suspended' || status === 'closed' ? status : undefined,
 		from: date('from'),
 		to: date('to'),
 		billing_status: billing && /^[a-z_]{1,32}$/.test(billing) ? billing : undefined,
 		hide_closed: params.get('hide_closed') === 'true',
-		sort: sort === 'amount_desc' || sort === 'due_on' ? sort : undefined
+		quick: quick === 'active' || quick === 'attention' || quick === 'over_budget' || quick === 'suspended' || quick === 'closed' ? quick : undefined,
+		sort: sort === 'amount_desc' || sort === 'due_on' || sort === 'available' ? sort : undefined
 	};
 }
 
@@ -84,5 +86,7 @@ export function workOrderColumnLabel(column: WorkOrderColumn) {
 		case 'amount': return m['work_orders.amount']();
 		case 'available': return m['work_orders.available']();
 		case 'billing': return m['work_orders.billing']();
+		case 'progress': return m['work_orders.progress']();
+		case 'planned': return m['work_orders.planned']();
 	}
 }

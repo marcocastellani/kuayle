@@ -25,8 +25,7 @@
 	import { getCurrentWorkspace } from '$lib/features/workspaces/current-workspace.svelte';
 	import { hasPermission } from '$lib/security/permissions';
 	import type { Role } from '$lib/security/roles';
-	import CardWorkOrder from './CardWorkOrder.svelte';
-	import IssueTimeEntries from './IssueTimeEntries.svelte';
+	import IssueWorkControls from './IssueWorkControls.svelte';
 	import IssueVersionHistory from './IssueVersionHistory.svelte';
 	import Avatar from '$lib/components/shared/Avatar.svelte';
 
@@ -223,13 +222,9 @@
 				</div>
 			</div>
 
-			{#if issue.project_id}
-				{#key issue.id}<div class="mt-4"><CardWorkOrder {slug} issueId={issue.id} projectId={issue.project_id} /></div>{/key}
-			{/if}
-
-			{#if canUpdateIssue}
-				{#key issue.id}<div class="mt-4"><IssueTimeEntries {slug} issueId={issue.id} /></div>{/key}
-			{/if}
+			{#key issue.id}
+				<div class="mt-4"><IssueWorkControls {slug} issueId={issue.id} projectId={issue.project_id ?? null} canLog={canUpdateIssue} /></div>
+			{/key}
 
 			<div class="mt-5"><IssueVersionHistory {slug} identifier={issue.identifier} {members} /></div>
 

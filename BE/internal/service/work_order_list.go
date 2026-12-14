@@ -13,8 +13,9 @@ import (
 func validWorkOrderListQuery(query domain.WorkOrderListQuery) bool {
 	statuses := []domain.WorkOrderStatus{"", domain.WorkOrderDraft, domain.WorkOrderActive, domain.WorkOrderSuspended, domain.WorkOrderClosed}
 	if !slices.Contains(statuses, query.Status) ||
-		!slices.Contains([]string{"", "fixed", "hourly"}, query.Model) ||
-		!slices.Contains([]string{"", "code", "amount_desc", "due_on"}, query.Sort) ||
+		!slices.Contains([]string{"", "fixed", "hourly", "internal"}, query.Model) ||
+		!slices.Contains([]string{"", "active", "attention", "over_budget", "suspended", "closed"}, query.Quick) ||
+		!slices.Contains([]string{"", "code", "amount_desc", "due_on", "available"}, query.Sort) ||
 		len(query.Client) > 400 || len(query.Search) > 400 || len(query.Billing) > 32 {
 		return false
 	}
@@ -75,21 +76,62 @@ func workOrderFixedAmount(order domain.WorkOrder) *int64 {
 	return nil
 }
 
-// ListFilteredWorkOrders applies filters only to rows the current user can
-// read. Columns which need extra permissions are redacted before selection.
+// ListFilteredWorkOrders returns only rows the current user can read,
+// including when requested by the spreadsheet export.
 func (s *CommercialService) ListFilteredWorkOrders(ctx context.Context, ws, project uuid.UUID, query domain.WorkOrderListQuery) ([]domain.WorkOrder, error) {
+	selection, err := s.SelectWorkOrders(ctx, ws, project, query)
+	return selection.Orders, err
+}
+
+func quickWorkOrderMatches(order domain.WorkOrder, quick string) bool {
+	switch quick {
+	case "":
+		return true
+	case "attention", "over_budget":
+		return order.BudgetStatus == quick
+	default:
+		return string(order.Status) == quick
+	}
+}
+
+func countWorkOrder(counts *domain.WorkOrderQuickCounts, order domain.WorkOrder) {
+	counts.All++
+	switch order.Status {
+	case domain.WorkOrderActive:
+		counts.Active++
+	case domain.WorkOrderSuspended:
+		counts.Suspended++
+	case domain.WorkOrderClosed:
+		counts.Closed++
+	}
+	switch order.BudgetStatus {
+	case "attention":
+		counts.Attention++
+	case "over_budget":
+		counts.OverBudget++
+	}
+}
+
+// SelectWorkOrders filters only the authorized projection. Quick counts apply
+// to the same ordinary filters before the chosen quick filter narrows rows.
+func (s *CommercialService) SelectWorkOrders(ctx context.Context, ws, project uuid.UUID, query domain.WorkOrderListQuery) (domain.WorkOrderSelection, error) {
+	var selection domain.WorkOrderSelection
 	if !validWorkOrderListQuery(query) {
-		return nil, ErrInvalidCommercial
+		return selection, ErrInvalidCommercial
 	}
 	orders, err := s.ListWorkOrders(ctx, ws, project)
 	if err != nil {
-		return nil, err
+		return selection, err
 	}
 	query.Client = strings.ToLower(strings.TrimSpace(query.Client))
 	query.Search = strings.ToLower(strings.TrimSpace(query.Search))
 	filtered := make([]domain.WorkOrder, 0, len(orders))
 	for _, order := range orders {
-		if workOrderMatches(order, query) {
+		if !workOrderMatches(order, query) {
+			continue
+		}
+		countWorkOrder(&selection.Counts, order)
+		if quickWorkOrderMatches(order, query.Quick) {
 			filtered = append(filtered, order)
 		}
 	}
@@ -102,12 +144,17 @@ func (s *CommercialService) ListFilteredWorkOrders(ctx context.Context, ws, proj
 		slices.SortStableFunc(filtered, func(left, right domain.WorkOrder) int {
 			return compareNullableOrderField(left.DueOn, right.DueOn, false)
 		})
+	case "available":
+		slices.SortStableFunc(filtered, func(left, right domain.WorkOrder) int {
+			return compareNullableOrderField(left.AvailableMinutes, right.AvailableMinutes, false)
+		})
 	}
-	return filtered, nil
+	selection.Orders = filtered
+	return selection, nil
 }
 
 func validWorkOrderListPreferences(prefs domain.WorkOrderListPreferences) bool {
-	columns := []string{"description", "project", "model", "due_on", "amount", "available", "billing"}
+	columns := []string{"description", "project", "model", "due_on", "amount", "available", "billing", "progress", "planned"}
 	if (prefs.GroupBy != "" && prefs.GroupBy != "none" && prefs.GroupBy != "client") ||
 		!validWorkOrderListQuery(prefs.WorkOrderListQuery) || len(prefs.Columns) > len(columns) {
 		return false

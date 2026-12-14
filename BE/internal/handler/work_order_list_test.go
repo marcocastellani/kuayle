@@ -108,3 +108,40 @@ func TestWorkOrderListCombinesFiltersAndSortsOnlyVisibleAmounts(t *testing.T) {
 	require.Equal(t, "F", orders[2].Code)
 	require.Nil(t, orders[2].AmountCents)
 }
+
+func TestWorkOrderQuickFiltersCountIndependentActualBudgetStatus(t *testing.T) {
+	workspaceID, projectID := uuid.New(), uuid.New()
+	store := workOrderListStore{orders: []domain.WorkOrder{
+		{ID: uuid.New(), ProjectID: projectID, Code: "COM-OVER", ClientName: "Studio", Status: domain.WorkOrderActive, BudgetStatus: "over_budget"},
+		{ID: uuid.New(), ProjectID: projectID, Code: "COM-ATTENTION", ClientName: "Studio", Status: domain.WorkOrderActive, BudgetStatus: "attention"},
+		{ID: uuid.New(), ProjectID: projectID, Code: "COM-FORECAST", ClientName: "Studio", Status: domain.WorkOrderActive, BudgetStatus: "regular"},
+		{ID: uuid.New(), ProjectID: projectID, Code: "COM-CLOSED", ClientName: "Studio", Status: domain.WorkOrderClosed},
+		{ID: uuid.New(), ProjectID: projectID, Code: "UNRELATED", ClientName: "Acme", Status: domain.WorkOrderSuspended},
+	}}
+	h := NewCommercialHandler(service.NewCommercialService(store))
+	e := echo.New()
+
+	query := func(filter string) ([]domain.WorkOrder, map[string]int) {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodGet, "/work-orders?include_counts=true&client=studio&quick="+filter, nil)
+		rec := httptest.NewRecorder()
+		c := e.NewContext(req, rec)
+		c.Set("workspace", &domain.Workspace{ID: workspaceID})
+		require.NoError(t, h.ListWorkOrders(c))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var result struct {
+			Orders []domain.WorkOrder `json:"orders"`
+			Counts map[string]int     `json:"counts"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &result))
+		return result.Orders, result.Counts
+	}
+	rows, counts := query("over_budget")
+	require.Len(t, rows, 1)
+	require.Equal(t, "COM-OVER", rows[0].Code)
+	require.Equal(t, map[string]int{"all": 4, "active": 3, "attention": 1, "over_budget": 1, "closed": 1, "suspended": 0}, counts)
+	rows, counts = query("active")
+	require.Len(t, rows, 3)
+	require.Equal(t, "COM-OVER", rows[0].Code)
+	require.Equal(t, 4, counts["all"])
+}

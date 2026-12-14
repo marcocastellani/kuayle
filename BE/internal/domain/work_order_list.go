@@ -15,7 +15,22 @@ type WorkOrderListQuery struct {
 	Model      string          `json:"model"`
 	Billing    string          `json:"billing_status"`
 	HideClosed bool            `json:"hide_closed"`
+	Quick      string          `json:"quick"`
 	Sort       string          `json:"sort"`
+}
+
+type WorkOrderQuickCounts struct {
+	All        int `json:"all"`
+	Active     int `json:"active"`
+	Attention  int `json:"attention"`
+	OverBudget int `json:"over_budget"`
+	Suspended  int `json:"suspended"`
+	Closed     int `json:"closed"`
+}
+
+type WorkOrderSelection struct {
+	Orders []WorkOrder          `json:"orders"`
+	Counts WorkOrderQuickCounts `json:"counts"`
 }
 
 type WorkOrderListPreferences struct {

@@ -68,6 +68,7 @@ func newTimeHTTPFixture(t *testing.T) timeHTTPFixture {
 		workspace:  handler.NewWorkspaceHandler(service.NewWorkspaceService(workspaceRepo, repository.NewUserRepository(db))),
 		clients:    handler.NewClientHandler(service.NewClientService(clientRepo)),
 		commercial: handler.NewCommercialHandler(service.NewCommercialService(clientRepo)),
+		notif:      handler.NewNotificationHandler(service.NewNotificationService(repository.NewNotificationRepository(db))),
 	}
 	const secret = "card-time-test-fixture"
 	m := testMiddleware(mw.Auth(secret, repository.NewPersonalAccessTokenRepository(db)))

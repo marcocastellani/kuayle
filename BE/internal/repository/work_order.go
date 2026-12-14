@@ -11,10 +11,12 @@ import (
 	"github.com/kuayle/kuayle-backend/internal/domain"
 )
 
-const workOrderSelect = `SELECT o.id,o.project_id,o.client_id,COALESCE(c.name,'') AS client_name,o.offer_id,o.code,o.description,
-	o.starts_on::text AS starts_on,o.due_on::text AS due_on,o.model,o.amount_cents,o.budget_minutes,o.status
+const workOrderSelect = `SELECT o.id,o.project_id,p.name AS project_name,o.client_id,COALESCE(c.name,'') AS client_name,o.offer_id,o.code,o.description,
+	o.starts_on::text AS starts_on,o.due_on::text AS due_on,o.model,o.amount_cents,o.budget_minutes,o.status,
+	CASE WHEN o.model='internal' THEN 'not_billable' ELSE o.billing_status END AS billing_status
 	FROM commercial_work_orders o
-	LEFT JOIN commercial_clients c ON (c.workspace_id,c.id)=(o.workspace_id,o.client_id)`
+	LEFT JOIN commercial_clients c ON (c.workspace_id,c.id)=(o.workspace_id,o.client_id)
+	JOIN projects p ON (p.workspace_id,p.id)=(o.workspace_id,o.project_id)`
 
 func workOrderProject(ctx context.Context, db sqlx.QueryerContext, ws, id uuid.UUID) (uuid.UUID, error) {
 	var project uuid.UUID
@@ -32,6 +34,7 @@ type workOrderAccess struct {
 	read         bool
 	offers       bool
 	rates        bool
+	billing      bool
 	budget       bool
 	edit         bool
 	manageStatus bool
@@ -46,6 +49,7 @@ func getWorkOrderAccess(ctx context.Context, tx *sqlx.Tx, ws, project uuid.UUID)
 	}
 	for permission, allow := range map[string]*bool{
 		"offers:read":                    &access.offers,
+		"billing:read":                   &access.billing,
 		"rates:read":                     &access.rates,
 		"budget:read":                    &access.budget,
 		"rates:write":                    &access.edit,
@@ -66,11 +70,14 @@ func (access workOrderAccess) apply(order *domain.WorkOrder) {
 	if !access.rates {
 		order.AmountCents = nil
 	}
+	if !access.billing {
+		order.BillingStatus = ""
+	}
 	if !access.budget {
 		order.BudgetMinutes = nil
 	}
-	order.CanEdit = access.edit
-	order.CanManageStatus = access.manageStatus
+	order.CanEdit = access.edit && order.Model != domain.WorkOrderModelInternal
+	order.CanManageStatus = access.manageStatus && order.Model != domain.WorkOrderModelInternal
 }
 
 func workOrderPermissions(ctx context.Context, tx *sqlx.Tx, ws uuid.UUID, order *domain.WorkOrder) error {
@@ -90,7 +97,6 @@ func (r *ClientRepository) ListWorkOrders(ctx context.Context, ws, project uuid.
 	list := func(tx *sqlx.Tx) error {
 		var rows []domain.WorkOrder
 		if err := tx.SelectContext(ctx, &rows, workOrderSelect+`
-			JOIN projects p ON (p.workspace_id,p.id)=(o.workspace_id,o.project_id)
 			WHERE o.workspace_id=$1 AND ($2::uuid IS NULL OR o.project_id=$2) AND `+
 			projectVisible(ctx, "p.workspace_id", "p.team_id")+`
 			ORDER BY lower(o.code),o.id`, ws, uuid.NullUUID{UUID: project, Valid: project != uuid.Nil}); err != nil {
@@ -112,7 +118,7 @@ func (r *ClientRepository) ListWorkOrders(ctx context.Context, ws, project uuid.
 				orders = append(orders, order)
 			}
 		}
-		return nil
+		return populateWorkOrderProgress(ctx, tx, ws, orders)
 	}
 	if project != uuid.Nil {
 		err := r.commercialTx(ctx, ws, project, "work:read", list)
@@ -147,8 +153,15 @@ func (r *ClientRepository) GetWorkOrder(ctx context.Context, ws, id uuid.UUID) (
 		if err != nil {
 			return err
 		}
-		order = current
-		return workOrderPermissions(ctx, tx, ws, &order)
+		if err := workOrderPermissions(ctx, tx, ws, &current); err != nil {
+			return err
+		}
+		rows := []domain.WorkOrder{current}
+		if err := populateWorkOrderProgress(ctx, tx, ws, rows); err != nil {
+			return err
+		}
+		order = rows[0]
+		return nil
 	})
 	return order, err
 }
@@ -215,6 +228,9 @@ func allocateWorkOrderCode(ctx context.Context, tx *sqlx.Tx, ws uuid.UUID) (stri
 
 func (r *ClientRepository) CreateWorkOrder(ctx context.Context, ws uuid.UUID, order domain.WorkOrder) (domain.WorkOrder, error) {
 	err := r.commercialTx(ctx, ws, order.ProjectID, "rates:write", func(tx *sqlx.Tx) error {
+		if err := requireCommercialProject(ctx, tx, ws, order.ProjectID); err != nil {
+			return err
+		}
 		if err := workOrderClient(ctx, tx, ws, &order, true); err != nil {
 			return err
 		}
@@ -235,6 +251,7 @@ func (r *ClientRepository) CreateWorkOrder(ctx context.Context, ws uuid.UUID, or
 			order.StartsOn, order.DueOn, order.Model, order.AmountCents, order.BudgetMinutes); err != nil {
 			return err
 		}
+		order.BillingStatus = domain.WorkOrderUnbilled
 		return workOrderPermissions(ctx, tx, ws, &order)
 	})
 	return order, err
@@ -250,11 +267,14 @@ func (r *ClientRepository) UpdateWorkOrder(ctx context.Context, ws, id uuid.UUID
 		if err := tx.GetContext(ctx, &order, workOrderSelect+` WHERE o.workspace_id=$1 AND o.id=$2 FOR UPDATE OF o`, ws, id); err != nil {
 			return err
 		}
+		if order.Model == domain.WorkOrderModelInternal {
+			return ErrInternalProjectCommercial
+		}
 		previous := order
 		if err := change(&order); err != nil {
 			return err
 		}
-		newClient := previous.ClientID != order.ClientID
+		newClient := !sameUUIDPointer(previous.ClientID, order.ClientID)
 		if err := workOrderClient(ctx, tx, ws, &order, newClient); err != nil {
 			return err
 		}

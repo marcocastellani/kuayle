@@ -25,6 +25,7 @@ export interface WorkOrderOverview {
 	shared_documents?: DocumentKind[];
 	attachments?: WorkOrderAttachment[];
 	can_attach: boolean;
+	can_read_economics: boolean;
 	changes?: WorkOrderTermsChange[];
 }
 

@@ -25,12 +25,34 @@ async function mockOverview(page: Page, allowed: boolean) {
 				project_name: 'Delivery',
 				managers: [{ name: 'Ada Rossi', profile: 'pm' }],
 				can_attach: false,
+				can_read_economics: allowed,
 				...(allowed ? {
 					offer: { id: 'offer-17', client_id: 'acme', code: 'OF-17', accepted_on: '2026-03-01', purchase_order: 'PO-3' },
 					shared_documents: ['offer'],
 					attachments: [{ id: 'local', filename: 'Installation notes.txt', uploaded_at: '2026-03-15T12:00:00Z' }],
 					changes: [{ actor_name: 'Ada Rossi', changed_at: '2026-03-15T12:00:00Z', previous_model: 'fixed', model: 'fixed', previous_amount_cents: 42000, amount_cents: 51000 }]
 				} : {})
+			});
+		}
+		if (url.pathname === detail + '/economics') {
+			return allowed ? json({
+				budget_minutes: 120, revenue_cents: 51000, cost_cents: 25000, margin_cents: 26000,
+				billing_status: 'partially_billed', billed_minutes: 60,
+				can_read_costs: true, can_edit_cost: false, can_confirm_billing: false
+			}) : json({}, 403);
+		}
+		if (url.pathname === detail + '/activities') {
+			return json([{ id: 'card', identifier: 'ENG-7', title: 'Installation', status: 'In progress' }]);
+		}
+		if (url.pathname === detail + '/actuals') {
+			const filtered = url.searchParams.get('from') === '2026-03-01' && url.searchParams.get('to') === '2026-03-31';
+			return json(filtered ? {
+				total_minutes: 120, people: [{ author_id: 'a', author_name: 'Ada Rossi', minutes: 120 }]
+			} : {
+				total_minutes: 300, people: [
+					{ author_id: 'a', author_name: 'Ada Rossi', minutes: 120 },
+					{ author_id: 'b', author_name: 'Bea Bianchi', minutes: 180 }
+				]
 			});
 		}
 		if (url.pathname === detail + '/documents/local') {
@@ -81,4 +103,32 @@ test('does not present protected fields or tabs to a collaborator without access
 	await expect(page.getByText('OF-17')).toHaveCount(0);
 	await expect(page.getByRole('tab', { name: 'Documents' })).toHaveCount(0);
 	await expect(page.getByRole('tab', { name: 'Changes' })).toHaveCount(0);
+	await expect(page.getByRole('tab', { name: 'Economics' })).toHaveCount(0);
+});
+
+test('shows only this order’s card statuses and work hours for the selected period', async ({ page }) => {
+	await mockOverview(page, false);
+	await page.goto(path);
+	await page.getByRole('tab', { name: 'Activities' }).click();
+	await expect(page.getByRole('link', { name: /ENG-7.*Installation/ })).toHaveAttribute('href', '/studio/issue/ENG-7');
+	await expect(page.getByRole('tabpanel', { name: 'Activities' }).getByText('In progress')).toBeVisible();
+	await page.getByRole('tab', { name: 'Actual hours' }).click();
+	const actuals = page.getByRole('tabpanel', { name: 'Actual hours' });
+	await expect(actuals.getByRole('cell', { name: 'Bea Bianchi' })).toBeVisible();
+	await actuals.getByLabel('From').fill('2026-03-01');
+	await actuals.getByLabel('To', { exact: true }).fill('2026-03-31');
+	await actuals.getByRole('button', { name: 'Apply period' }).click();
+	await expect(actuals.getByRole('cell', { name: 'Ada Rossi' })).toBeVisible();
+	await expect(actuals.getByRole('cell', { name: 'Bea Bianchi' })).toHaveCount(0);
+});
+
+test('shows only this work order’s authorized economic values and billing status', async ({ page }) => {
+	await mockOverview(page, true);
+	await page.goto(path);
+	await page.getByRole('tab', { name: 'Economics' }).click();
+	const economics = page.getByRole('tabpanel', { name: 'Economics' });
+	for (const value of ['€510.00', '€250.00', '€260.00', 'Partially billed']) {
+		await expect(economics.getByText(value, { exact: true })).toBeVisible();
+	}
+	await expect(economics.getByRole('button', { name: 'Confirm billing' })).toHaveCount(0);
 });

@@ -1,5 +1,9 @@
 <script lang="ts">
 	import type { Issue, RelationType } from '$lib/types/issue';
+	import type { WorkOrderReference } from '$lib/api/card-work-order';
+	import { Badge } from '$lib/components/ui/badge';
+	import { m } from '$lib/features/i18n/messages';
+	import { workOrderStatusLabel } from '$lib/features/commercial/work-order-status';
 	import type { TeamStatus } from '$lib/types/team-status';
 	import type { WorkspaceMember } from '$lib/types/workspace';
 	import type { Project } from '$lib/types/project';
@@ -21,6 +25,7 @@
 		labels = [],
 		projects = [],
 		cycles = [],
+		workOrders,
 		membershipClearValue = null,
 		readOnly = false,
 		restrictToTeam = false,
@@ -42,6 +47,7 @@
 		labels?: Label[];
 		projects?: Project[];
 		cycles?: Cycle[];
+		workOrders: Map<string, WorkOrderReference | null>;
 		readOnly?: boolean;
 		membershipClearValue?: '' | null;
 		restrictToTeam?: boolean;
@@ -85,6 +91,7 @@
 		onfinalize={handleFinalize}
 	>
 		{#each issues as issue (issue.id)}
+			{@const workOrder = workOrders.get(issue.id)}
 			<IssueContextMenu
 				{issue}
 				{slug}
@@ -122,6 +129,18 @@
 						<p class="line-clamp-2 min-w-0 flex-1 text-sm text-[var(--color-text-primary)]">{issue.title}</p>
 						<SubIssueCounterTag {issue} {slug} {members} onclickissue={onissueclick} compact />
 					</div>
+					{#if workOrder !== undefined}
+						<div class="mt-2 flex flex-wrap gap-1">
+							{#if workOrder}
+								<Badge variant="outline">{workOrder.code}</Badge>
+								{#if workOrder.status === 'closed' || workOrder.status === 'suspended'}
+									<Badge variant="secondary">{workOrderStatusLabel(workOrder.status)}</Badge>
+								{/if}
+							{:else}
+								<Badge variant="secondary">{m['card_work_order.none']()}</Badge>
+							{/if}
+						</div>
+					{/if}
 					{#if issue.project_id}
 						{@const cardProject = projects.find((p) => p.id === issue.project_id)}
 						{#if cardProject}<div class="mt-2 flex"><ProjectChip project={cardProject} class="max-w-full" /></div>{/if}

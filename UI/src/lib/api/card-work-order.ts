@@ -1,7 +1,7 @@
 import { api } from './client';
 import { listWorkOrders, type WorkOrderStatus } from './work-orders';
 
-interface WorkOrderReference {
+export interface WorkOrderReference {
 	id: string;
 	code: string;
 	client_id?: string;
@@ -31,4 +31,23 @@ export async function activeWorkOrderOptions(slug: string, projectId: string) {
 		value: order.id,
 		label: order.code + ' · ' + order.description
 	}));
+}
+
+
+interface CardWorkOrderIndicator {
+	card_id: string;
+	work_order: WorkOrderReference | null;
+}
+
+export async function cardWorkOrderIndicators(slug: string, ids: string[], signal: AbortSignal) {
+	const pending: Promise<CardWorkOrderIndicator[]>[] = [];
+	for (let start = 0; start < ids.length; start += 200) {
+		pending.push(api.post<CardWorkOrderIndicator[]>(
+			`/api/workspaces/${slug}/commercial/cards/work-order-indicators`,
+			{ card_ids: ids.slice(start, start + 200) },
+			{ signal }
+		));
+	}
+	const pages = await Promise.all(pending);
+	return new Map(pages.flat().map((entry) => [entry.card_id, entry.work_order]));
 }

@@ -7,6 +7,11 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Tabs from '$lib/components/ui/tabs';
 	import { m, getLocale } from '$lib/features/i18n/messages';
+	import BudgetMeter from './BudgetMeter.svelte';
+	import { formatBudgetHours } from './work-order-budget-format';
+	import WorkOrderActivities from './WorkOrderActivities.svelte';
+	import WorkOrderActuals from './WorkOrderActuals.svelte';
+	import WorkOrderEconomics from './WorkOrderEconomics.svelte';
 	import WorkOrderDocuments from './WorkOrderDocuments.svelte';
 
 	let { slug, orderId, listQuery }: { slug: string; orderId: string; listQuery: string } = $props();
@@ -14,6 +19,7 @@
 	let overview = $state<WorkOrderOverview>();
 	let error = $state('');
 	let pending = $state(true);
+	let activeTab = $state('overview');
 	let refresh = $state(0);
 
 	const list = $derived('/' + slug + '/projects/work-orders' + listQuery);
@@ -96,9 +102,14 @@
 					<p class="text-sm whitespace-pre-wrap break-words">{order.description}</p>
 				</div>
 
-				<Tabs.Root value="overview" class="min-w-0 gap-4">
+				<Tabs.Root bind:value={activeTab} class="min-w-0 gap-4">
 					<Tabs.List class="h-auto w-fit max-w-full flex-wrap mobile-touch-targets" aria-label={m['work_orders.title']()}>
 						<Tabs.Trigger value="overview">{m['work_order_overview.overview']()}</Tabs.Trigger>
+						{#if overview.can_read_economics}
+							<Tabs.Trigger value="economics">{m['work_order_economics.view']()}</Tabs.Trigger>
+						{/if}
+						<Tabs.Trigger value="activities">{m['work_order_activity.activities']()}</Tabs.Trigger>
+						<Tabs.Trigger value="actuals">{m['work_order_activity.actuals']()}</Tabs.Trigger>
 						{#if overview.offer || overview.attachments}
 							<Tabs.Trigger value="documents">{m['work_order_overview.documents']()}</Tabs.Trigger>
 						{/if}
@@ -108,6 +119,22 @@
 					</Tabs.List>
 
 					<Tabs.Content value="overview">
+						{#if order.consumed_minutes != null}
+							<div class="mb-4 space-y-3 rounded-lg border p-4">
+								<BudgetMeter label={m['work_progress.order']()} consumed={order.consumed_minutes} budget={order.budget_minutes} status={order.budget_status} />
+								{#if order.planned_minutes != null}
+									<p class="text-sm">{m['work_progress.planned']()} · {formatBudgetHours(order.planned_minutes)}</p>
+								{/if}
+								{#if order.available_minutes != null}
+									<p class="text-sm">{m['work_orders.available']()} · {formatBudgetHours(order.available_minutes)}</p>
+								{/if}
+								{#if order.forecast_overrun_minutes}
+									<p role="status" class="text-sm font-medium text-amber-700 dark:text-amber-400">
+										{m['work_progress.forecast_over']({ hours: formatBudgetHours(order.forecast_overrun_minutes) })}
+									</p>
+								{/if}
+							</div>
+						{/if}
 						<dl class="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
 							<div>
 								<dt class="text-muted-foreground">{m['commercial.customer']()}</dt>
@@ -160,6 +187,19 @@
 								{/if}
 							{/if}
 						</dl>
+					</Tabs.Content>
+
+					{#if overview.can_read_economics}
+						<Tabs.Content value="economics">
+							{#if activeTab === 'economics'}<WorkOrderEconomics {slug} {orderId} />{/if}
+						</Tabs.Content>
+					{/if}
+
+					<Tabs.Content value="activities">
+						{#if activeTab === 'activities'}<WorkOrderActivities {slug} {orderId} />{/if}
+					</Tabs.Content>
+					<Tabs.Content value="actuals">
+						{#if activeTab === 'actuals'}<WorkOrderActuals {slug} {orderId} />{/if}
 					</Tabs.Content>
 
 					{#if overview.offer || overview.attachments}

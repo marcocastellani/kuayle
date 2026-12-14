@@ -39,9 +39,15 @@ func (r *ClientRepository) SetWorkOrderStatus(ctx context.Context, ws, id uuid.U
 			if !current.CanTransitionTo(next) {
 				return ErrWorkOrderStatusTransition
 			}
-			if _, err := tx.ExecContext(ctx, `
+			var changed uuid.UUID
+			err := tx.GetContext(ctx, &changed, `
 				UPDATE commercial_work_orders SET status=$4
-				WHERE workspace_id=$1 AND project_id=$2 AND id=$3`, ws, project, id, next); err != nil {
+				WHERE workspace_id=$1 AND project_id=$2 AND id=$3 AND model<>$5
+				RETURNING id`, ws, project, id, next, domain.WorkOrderModelInternal)
+			if errors.Is(err, sql.ErrNoRows) {
+				return ErrWorkOrderStatusTransition
+			}
+			if err != nil {
 				return err
 			}
 			actor, _ := domain.AccessFromContext(ctx)
