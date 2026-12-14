@@ -593,6 +593,14 @@ async function mockApi(page: Page, theme: 'light' | 'dark') {
 		});
 		if (path === `${w}/labels`) return json(labels);
 		if (path === `${w}/members`) return json(members);
+		if (path === `${w}/commercial/access`) return json({
+			clients_read: true, clients_write: true, offers_read: true, offers_write: true, rates_read: true, rates_write: true
+		});
+		if (path === `${w}/clients`) return json(members.map((member, n) => ({
+			id: member.user_id, name: `Customer ${n + 1}`, active: true, code: null, vat_number: null, notes: null
+		})));
+		if (path === `${w}/commercial/offers`) return json([]);
+
 		if (path === `${w}/views`) return json(views);
 		if (path.match(/^\/api\/workspaces\/test\/views\/[^/]+$/)) return json(views[0]);
 		if (path === `${w}/dev-machines`)
@@ -949,6 +957,8 @@ const routes: Route[] = [
 		'lessons',
 		'licenses',
 		'mcp',
+		'clients',
+		'commercial',
 		'members',
 		'preferences',
 		'profile',
@@ -965,7 +975,7 @@ const routes: Route[] = [
 		name: `settings ${name}`,
 		path: `/test/settings/${name}`,
 		// Pages whose mocked lists, or own copy, are taller than the window.
-		long: ['import', 'labels', 'members', 'preferences', 'templates', 'tokens', 'webhooks', 'lessons'].includes(name)
+		long: ['clients', 'import', 'labels', 'members', 'preferences', 'templates', 'tokens', 'webhooks', 'lessons'].includes(name)
 	})),
 	{ name: 'settings team', path: `/test/settings/teams/${teamId}` },
 	{ name: 'settings team statuses', path: `/test/settings/teams/${teamId}/statuses` },

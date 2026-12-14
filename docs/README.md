@@ -18,6 +18,8 @@
 
 ## Users
 
+- [Project commercial agreements](commercial-agreements.md) covers the local trial for clients, accepted offers, protected documents and variations.
+
 - [Team workflows](../BE/docs/agent-tasks.md#team-workflows) explains how roles
   work together in the task room. Use the [pipeline editor](../BE/docs/agent-tasks.md#pipeline-editor-and-templates)
   to define phases and checks. Follow them in the [run view](../BE/docs/agent-tasks.md#pipeline-run-view)

@@ -67,6 +67,8 @@ type appHandlers struct {
 	sso               *handler.SSOHandler
 	scim              *handler.SCIMHandler
 	workspace         *handler.WorkspaceHandler
+	clients           *handler.ClientHandler
+	commercial        *handler.CommercialHandler
 	team              *handler.TeamHandler
 	issue             *handler.IssueHandler
 	label             *handler.LabelHandler
@@ -287,6 +289,24 @@ func registerRoutes(e *echo.Echo, h *appHandlers, m *appMiddleware) {
 	scoped(ws, http.MethodGet, "/members", h.workspace.ListMembers, "members:read")
 	scoped(ws, http.MethodPatch, "/members/:userId", h.workspace.UpdateMemberRole, "member:invite")
 	scoped(ws, http.MethodDelete, "/members/:userId", h.workspace.RemoveMember, "member:invite")
+
+	sessionOnly(ws, http.MethodGet, "/clients", h.clients.List)
+	sessionOnly(ws, http.MethodPost, "/clients", h.clients.Create)
+	sessionOnly(ws, http.MethodPut, "/clients/:clientId", h.clients.Update)
+	sessionOnly(ws, http.MethodGet, "/clients/:clientId/divisions", h.clients.Divisions)
+	sessionOnly(ws, http.MethodPost, "/clients/:clientId/divisions", h.clients.Divisions)
+	sessionOnly(ws, http.MethodPut, "/clients/:clientId/divisions/:divisionId", h.clients.Divisions)
+	sessionOnly(ws, http.MethodGet, "/clients/:clientId/contacts", h.clients.Contacts)
+	sessionOnly(ws, http.MethodPost, "/clients/:clientId/contacts", h.clients.Contacts)
+	sessionOnly(ws, http.MethodPut, "/clients/:clientId/contacts/:contactId", h.clients.Contacts)
+	sessionOnly(ws, http.MethodGet, "/commercial/access", h.commercial.Access)
+	sessionOnly(ws, http.MethodGet, "/commercial/offers", h.commercial.ListOffers)
+	sessionOnly(ws, http.MethodPost, "/commercial/offers", h.commercial.CreateOffer)
+	sessionOnly(ws, http.MethodPut, "/commercial/offers/:offerId/documents/:kind", h.commercial.PutDocument)
+	sessionOnly(ws, http.MethodGet, "/commercial/offers/:offerId/documents/:kind", h.commercial.GetDocument)
+	sessionOnly(ws, http.MethodGet, "/commercial/projects/:projectId", h.commercial.GetTerms)
+	sessionOnly(ws, http.MethodPost, "/commercial/projects/:projectId", h.commercial.CreateAgreement)
+	sessionOnly(ws, http.MethodPost, "/commercial/projects/:projectId/changes", h.commercial.AddChange)
 
 	ownerOnly(ws, http.MethodPut, "/members/:userId/management/:profile", h.workspace.SetManagementProfile)
 	ownerOnly(ws, http.MethodDelete, "/members/:userId/management/:profile", h.workspace.SetManagementProfile)
