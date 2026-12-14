@@ -43,6 +43,8 @@ export type WorkOrderSort = 'code' | 'amount_desc' | 'due_on' | 'available';
 
 export interface WorkOrderListQuery {
 	client?: string;
+	/** One customer exactly, across every accessible project. */
+	client_id?: string;
 	q?: string;
 	status?: WorkOrderStatus;
 	from?: string;

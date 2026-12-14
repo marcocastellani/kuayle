@@ -186,5 +186,6 @@ func (r *IssueRepository) WorkOrderForCard(ctx context.Context, ws, issueID uuid
 		result.WorkOrder = &order
 	}
 	result.CanAssign = canAssign && card.WorkOrderID == nil
+	result.CanTransfer = canAssign && card.WorkOrderID != nil
 	return result, tx.Commit()
 }

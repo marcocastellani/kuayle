@@ -16,4 +16,6 @@ type WorkOrderReference struct {
 type CardWorkOrder struct {
 	WorkOrder *WorkOrderReference `json:"work_order"`
 	CanAssign bool                `json:"can_assign"`
+	// CanTransfer allows moving the card to another active work order.
+	CanTransfer bool `json:"can_transfer"`
 }

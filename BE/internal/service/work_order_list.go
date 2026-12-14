@@ -19,6 +19,11 @@ func validWorkOrderListQuery(query domain.WorkOrderListQuery) bool {
 		len(query.Client) > 400 || len(query.Search) > 400 || len(query.Billing) > 32 {
 		return false
 	}
+	if query.ClientID != "" {
+		if id, err := uuid.Parse(query.ClientID); err != nil || id == uuid.Nil {
+			return false
+		}
+	}
 	if strings.IndexFunc(query.Billing, func(r rune) bool { return (r < 'a' || r > 'z') && r != '_' }) >= 0 {
 		return false
 	}
@@ -43,7 +48,8 @@ func workOrderInPeriod(order domain.WorkOrder, from, to string) bool {
 }
 
 func workOrderMatches(order domain.WorkOrder, query domain.WorkOrderListQuery) bool {
-	return strings.Contains(strings.ToLower(order.ClientName), query.Client) &&
+	return (query.ClientID == "" || order.ClientID != nil && order.ClientID.String() == query.ClientID) &&
+		strings.Contains(strings.ToLower(order.ClientName), query.Client) &&
 		(strings.Contains(strings.ToLower(order.Code), query.Search) || strings.Contains(strings.ToLower(order.Description), query.Search)) &&
 		(query.Status == "" || order.Status == query.Status) &&
 		(!query.HideClosed || order.Status != domain.WorkOrderClosed) &&
@@ -122,6 +128,9 @@ func (s *CommercialService) SelectWorkOrders(ctx context.Context, ws, project uu
 	orders, err := s.ListWorkOrders(ctx, ws, project)
 	if err != nil {
 		return selection, err
+	}
+	if query.ClientID != "" {
+		query.ClientID = uuid.MustParse(query.ClientID).String()
 	}
 	query.Client = strings.ToLower(strings.TrimSpace(query.Client))
 	query.Search = strings.ToLower(strings.TrimSpace(query.Search))

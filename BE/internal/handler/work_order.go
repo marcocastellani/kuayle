@@ -22,7 +22,7 @@ func workOrderID(c *echo.Context) (uuid.UUID, error) {
 
 func workOrderListQuery(c *echo.Context) domain.WorkOrderListQuery {
 	return domain.WorkOrderListQuery{
-		Client: c.QueryParam("client"), Search: c.QueryParam("q"), Status: domain.WorkOrderStatus(c.QueryParam("status")),
+		Client: c.QueryParam("client"), ClientID: c.QueryParam("client_id"), Search: c.QueryParam("q"), Status: domain.WorkOrderStatus(c.QueryParam("status")),
 		From: c.QueryParam("from"), To: c.QueryParam("to"), Model: c.QueryParam("model"),
 		Billing: c.QueryParam("billing_status"), HideClosed: c.QueryParam("hide_closed") == "true",
 		Sort: c.QueryParam("sort"), Quick: c.QueryParam("quick"),

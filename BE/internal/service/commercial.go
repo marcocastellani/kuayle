@@ -16,6 +16,7 @@ type CommercialStore interface {
 	CommercialBudgetStore
 	CommercialTimeStore
 	CommercialProgressStore
+	CommercialTransferStore
 	ListWorkOrders(context.Context, uuid.UUID, uuid.UUID) ([]domain.WorkOrder, error)
 	ListWorkOrderActivities(context.Context, uuid.UUID, uuid.UUID) ([]domain.WorkOrderActivity, error)
 	GetWorkOrderActuals(context.Context, uuid.UUID, uuid.UUID, string, string) (domain.WorkOrderActuals, error)

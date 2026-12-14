@@ -14,6 +14,7 @@ import (
 	"github.com/kuayle/kuayle-backend/internal/domain"
 	"github.com/kuayle/kuayle-backend/internal/handler"
 	mw "github.com/kuayle/kuayle-backend/internal/middleware"
+	"github.com/kuayle/kuayle-backend/internal/realtime"
 	"github.com/kuayle/kuayle-backend/internal/repository"
 	"github.com/kuayle/kuayle-backend/internal/service"
 	jwtpkg "github.com/kuayle/kuayle-backend/pkg/jwt"
@@ -64,11 +65,21 @@ func newTimeHTTPFixture(t *testing.T) timeHTTPFixture {
 	ownerCtx := domain.WithAccess(t.Context(), domain.Access{UserID: f.owner, WorkspaceID: f.ws})
 	require.NoError(t, workspaceRepo.SetManagementProfile(ownerCtx, f.ws, domain.ManagementGrant{UserID: f.owner, Profile: "direction"}, true))
 	clientRepo := repository.NewClientRepository(db)
+	users := repository.NewUserRepository(db)
+	projects := repository.NewProjectRepository(db)
+	issues := repository.NewIssueRepository(db)
+	statuses := repository.NewTeamStatusRepository(db)
+	notifications := service.NewNotificationService(repository.NewNotificationRepository(db))
+	hub := realtime.NewHub(workspaceRepo.RealtimeAccess)
+	issueService := service.NewIssueService(issues, repository.NewTeamRepository(db), statuses, repository.NewIssueHistoryRepository(db), hub, notifications, projects)
+	comments := service.NewCommentService(repository.NewCommentRepository(db), issues, hub, notifications)
 	h := &appHandlers{
-		workspace:  handler.NewWorkspaceHandler(service.NewWorkspaceService(workspaceRepo, repository.NewUserRepository(db))),
+		issue: handler.NewIssueHandler(issueService, comments, users, statuses, projects, repository.NewCycleRepository(db),
+			service.NewIssueRelationService(repository.NewIssueRelationRepository(db), issues)),
+		workspace:  handler.NewWorkspaceHandler(service.NewWorkspaceService(workspaceRepo, users)),
 		clients:    handler.NewClientHandler(service.NewClientService(clientRepo)),
 		commercial: handler.NewCommercialHandler(service.NewCommercialService(clientRepo)),
-		notif:      handler.NewNotificationHandler(service.NewNotificationService(repository.NewNotificationRepository(db))),
+		notif:      handler.NewNotificationHandler(notifications),
 	}
 	const secret = "card-time-test-fixture"
 	m := testMiddleware(mw.Auth(secret, repository.NewPersonalAccessTokenRepository(db)))

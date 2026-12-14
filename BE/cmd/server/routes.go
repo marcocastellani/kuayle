@@ -322,6 +322,8 @@ func registerRoutes(e *echo.Echo, h *appHandlers, m *appMiddleware) {
 	sessionOnly(ws, http.MethodPost, "/commercial/work-orders/:workOrderId/budget", h.commercial.WorkOrderBudget)
 	sessionOnly(ws, http.MethodGet, "/commercial/projects/:projectId/budget", h.commercial.ProjectBudget)
 	sessionOnly(ws, http.MethodPut, "/commercial/projects/:projectId/budget", h.commercial.ProjectBudget)
+	sessionOnly(ws, http.MethodPost, "/commercial/projects/:projectId/work-order-transfers", h.commercial.TransferCardsToWorkOrder)
+	sessionOnly(ws, http.MethodGet, "/commercial/cards/:cardId/work-order-transfers", h.commercial.CardWorkOrderTransfers)
 	sessionOnly(ws, http.MethodGet, "/commercial/cards/:cardId/time-entries", h.commercial.CardTimeEntries)
 	sessionOnly(ws, http.MethodPost, "/commercial/cards/:cardId/time-entries", h.commercial.CardTimeEntries)
 	sessionOnly(ws, http.MethodGet, "/commercial/cards/:cardId/progress", h.commercial.CardProgress)

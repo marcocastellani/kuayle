@@ -57,6 +57,18 @@ export function workOrderTotals(rows: WorkOrder[]) {
 	return { count: rows.length, amount, available };
 }
 
+/** Totals of a customer's history over the rows the API already authorized. */
+export function clientWorkOrderSummary(rows: WorkOrder[]) {
+	const { count, amount, available } = workOrderTotals(rows);
+	let consumed = 0;
+	const billing = new Map<string, number>();
+	for (const order of rows) {
+		consumed += order.consumed_minutes ?? 0;
+		if (order.billing_status) billing.set(order.billing_status, (billing.get(order.billing_status) ?? 0) + 1);
+	}
+	return { count, amount, consumed, available, billing: [...billing] };
+}
+
 interface WorkOrderGroup {
 	id: string;
 	name: string;

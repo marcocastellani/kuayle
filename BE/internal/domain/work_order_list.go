@@ -7,7 +7,9 @@ import (
 
 // WorkOrderListQuery selects rows already authorized for the current requester.
 type WorkOrderListQuery struct {
-	Client     string          `json:"client"`
+	Client string `json:"client"`
+	// ClientID selects one customer exactly, e.g. for its history.
+	ClientID   string          `json:"client_id,omitempty"`
 	Search     string          `json:"q"`
 	Status     WorkOrderStatus `json:"status"`
 	From       string          `json:"from"`

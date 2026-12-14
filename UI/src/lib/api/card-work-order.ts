@@ -13,6 +13,66 @@ export interface WorkOrderReference {
 export interface CardWorkOrder {
 	work_order: WorkOrderReference | null;
 	can_assign: boolean;
+	can_transfer?: boolean;
+}
+
+export type WorkOrderTransferMode = 'remaining' | 'unbilled';
+
+export interface WorkOrderTransferInput {
+	card_ids: string[];
+	destination_id: string;
+	mode: WorkOrderTransferMode;
+	preview: boolean;
+	confirm_overrun: boolean;
+	reason: string;
+}
+
+export interface WorkOrderTransferCard {
+	card_id: string;
+	identifier: string;
+	title: string;
+	source: WorkOrderReference | null;
+	transferred_minutes: number;
+	retained_minutes: number;
+	remaining_minutes: number;
+}
+
+export interface WorkOrderTransferPlan {
+	destination: WorkOrderReference;
+	mode: WorkOrderTransferMode;
+	cards: WorkOrderTransferCard[];
+	transferred_minutes: number;
+	retained_minutes: number;
+	remaining_minutes: number;
+	commitment_minutes: number;
+	available_minutes?: number;
+	overrun_minutes: number;
+	applied: boolean;
+}
+
+export interface WorkOrderTransferRecord {
+	id: string;
+	card_id: string;
+	source_id: string | null;
+	source_code: string | null;
+	destination_id: string;
+	destination_code: string;
+	mode: WorkOrderTransferMode;
+	transferred_minutes: number;
+	retained_minutes: number;
+	reason: string;
+	actor_id: string;
+	actor_name: string;
+	changed_at: string;
+}
+
+/** Previews or applies a transfer. A refused overrun rejects with the plan to confirm. */
+export function transferCardsToWorkOrder(slug: string, projectId: string, input: WorkOrderTransferInput) {
+	return api.post<WorkOrderTransferPlan>(`/api/workspaces/${slug}/commercial/projects/${projectId}/work-order-transfers`, input);
+}
+
+export function cardWorkOrderTransfers(slug: string, issueId: string) {
+	return api.get<WorkOrderTransferRecord[]>(`/api/workspaces/${slug}/commercial/cards/${issueId}/work-order-transfers`);
 }
 
 const path = (slug: string, issueId: string) => `/api/workspaces/${slug}/commercial/cards/${issueId}/work-order`;
