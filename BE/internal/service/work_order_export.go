@@ -57,9 +57,9 @@ func sheetBudgetStatus(status, locale string) string {
 	case "regular":
 		return (sheetLabel{"On track", "Regolare", "正常", "正常"}).localize(locale)
 	case "attention":
-		return (sheetLabel{"Attention", "Attenzione", "注意", "注意"}).localize(locale)
+		return (sheetLabel{"Attention", "Attenzione", "需关注", "需關注"}).localize(locale)
 	case "over_budget":
-		return (sheetLabel{"Budget exceeded", "Budget superato", "预算超支", "預算超支"}).localize(locale)
+		return (sheetLabel{"Budget exceeded", "Budget superato", "超出预算", "超出預算"}).localize(locale)
 	default:
 		return ""
 	}

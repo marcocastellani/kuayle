@@ -109,9 +109,12 @@ func TestWorkOrderQuickFiltersCountAuthorizedOrdersHTTP(t *testing.T) {
 	require.NotNil(t, owned.Orders[0].AmountCents)
 
 	f.call(f.collaborator, "GET", f.path("work-orders?include_counts=true&project_id="+f.privateProject.String()), "", 404)
+	// Across the workspace a guest's list is filtered to nothing; asking for
+	// a project directly is refused.
 	guest := f.selection(t, f.guest, "")
 	require.Empty(t, guest.Orders, "a guest reaches no work order")
 	require.Zero(t, guest.Counts.All)
+	f.call(f.guest, "GET", f.path("work-orders?include_counts=true&"+project), "", 403)
 	f.call(f.owner, "GET", "/api/workspaces/"+f.otherWS.String()+"/commercial/work-orders?include_counts=true&"+project, "", 404)
 	f.call(f.owner, "GET", f.path("work-orders?include_counts=true&quick=late"), "", 400)
 }
@@ -180,10 +183,17 @@ func TestWorkOrderExportMatchesTheWholeFilteredResultHTTP(t *testing.T) {
 	require.Contains(t, header, "Amount (€)")
 	require.Contains(t, header, "Budget hours")
 	require.Contains(t, header, "Budget status")
-	status := slices.Index(header, "Budget status")
+	status, consumption := slices.Index(header, "Budget status"), slices.Index(header, "Consumption (%)")
 	for _, row := range owned[1:] {
 		require.Equal(t, "Budget exceeded", row[status])
+		require.Equal(t, "150", row[consumption], "90 of 60 budget minutes")
 	}
+
+	// The list shows 25 orders a page: 51 Acme matches span three pages and
+	// the file still holds all of them, in the order of the list.
+	wide := f.selection(t, f.owner, "client=acme")
+	require.Len(t, wide.Orders, 51)
+	require.Equal(t, selectionCodes(wide.Orders), codes(export(f.owner, "client=acme")))
 
 	collaborator := export(f.collaborator, filter)
 	require.NotContains(t, codes(collaborator), "HIDDEN")
@@ -200,6 +210,7 @@ func TestWorkOrderExportMatchesTheWholeFilteredResultHTTP(t *testing.T) {
 	require.NotContains(t, export(f.collaborator, filter)[0], "Amount (€)")
 
 	require.Len(t, export(f.guest, filter), 1, "a guest's file holds only the header")
+	f.call(f.guest, "GET", f.path("work-orders/export.xlsx?project_id="+f.project.String()), "", 403)
 	f.call(f.collaborator, "GET", f.path("work-orders/export.xlsx?project_id="+f.privateProject.String()), "", 404)
 	f.call(f.owner, "GET", "/api/workspaces/"+f.otherWS.String()+"/commercial/work-orders/export.xlsx?project_id="+f.project.String(), "", 404)
 	f.call(f.owner, "GET", f.path("work-orders/export.xlsx?column=margin"), "", 400)
