@@ -57,26 +57,6 @@ export function workOrderTotals(rows: WorkOrder[]) {
 	return { count: rows.length, amount, available };
 }
 
-/** Totals of a customer's history over the rows the API already authorized. */
-// The value sums fixed amounts and hourly orders at the hours booked so far.
-// Internal orders have no value; any other order without one is unvalued:
-// its rates are not readable, and the total says it leaves them out.
-export function clientWorkOrderSummary(rows: WorkOrder[]) {
-	const { count, available } = workOrderTotals(rows);
-	let consumed = 0;
-	let value: number | undefined;
-	let unvalued = 0;
-	const billing = new Map<string, number>();
-	for (const order of rows) {
-		consumed += order.consumed_minutes ?? 0;
-		if (order.value_cents != null) value = (value ?? 0) + order.value_cents;
-		// The API also returns internal orders, which the edit type leaves out.
-		else if ((order.model as string) !== 'internal') unvalued++;
-		if (order.billing_status) billing.set(order.billing_status, (billing.get(order.billing_status) ?? 0) + 1);
-	}
-	return { count, value, unvalued, consumed, available, billing: [...billing] };
-}
-
 interface WorkOrderGroup {
 	id: string;
 	name: string;
