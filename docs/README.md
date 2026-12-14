@@ -19,6 +19,7 @@
 ## Users
 
 - [Project commercial agreements](commercial-agreements.md) covers the local trial for clients, accepted offers, protected documents and variations.
+- [Commesse](commesse.md) lists the work order acceptance criteria (in Italian); the domain terms are in [GLOSSARY.md](../GLOSSARY.md).
 
 - [Team workflows](../BE/docs/agent-tasks.md#team-workflows) explains how roles
   work together in the task room. Use the [pipeline editor](../BE/docs/agent-tasks.md#pipeline-editor-and-templates)
