@@ -68,4 +68,9 @@ func TestClientWorkOrderHistoryValuesHourlyOrdersByBookedHours(t *testing.T) {
 	require.EqualValues(t, 9000, *values["HOURLY-ORDER"], "1.5 h at 60 € an hour")
 
 	require.NotContains(t, f.call(f.collaborator, "GET", history, "", 200), "value_cents")
+	// Every work order read carries the value only with rate access.
+	for _, path := range []string{"work-orders/" + hourly.String(), "work-orders/" + hourly.String() + "/overview"} {
+		require.Contains(t, f.call(f.owner, "GET", f.path(path), "", 200), `"value_cents":9000`)
+		require.NotContains(t, f.call(f.collaborator, "GET", f.path(path), "", 200), "value_cents")
+	}
 }
