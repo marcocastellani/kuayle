@@ -111,6 +111,7 @@ export interface CreateIssueRequest {
 	priority?: IssuePriority;
 	team_id: string;
 	project_id?: string;
+	work_order_id?: string;
 	assignee_id?: string;
 	assignee_ids?: string[];
 	label_ids?: string[];

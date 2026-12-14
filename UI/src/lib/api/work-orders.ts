@@ -20,6 +20,8 @@ export interface WorkOrder extends Omit<WorkOrderFields, 'amount_cents'> {
 	project_id: string;
 	client_name: string;
 	amount_cents?: number;
+	available_minutes?: number | null;
+	billing_status?: string;
 	status: WorkOrderStatus;
 	can_edit: boolean;
 	can_manage_status: boolean;
@@ -30,16 +32,26 @@ export function workOrderPath(slug: string, orderId?: string) {
 	return orderId ? path + '/' + orderId : path;
 }
 
+export type WorkOrderSort = 'code' | 'amount_desc' | 'due_on';
+
 export interface WorkOrderListQuery {
 	client?: string;
 	q?: string;
+	status?: WorkOrderStatus;
+	from?: string;
+	to?: string;
+	model?: WorkOrderModel;
+	billing_status?: string;
+	hide_closed?: boolean;
+	sort?: WorkOrderSort;
 }
 
 export function workOrderQueryParams(projectId = '', filters: WorkOrderListQuery = {}) {
 	const query = new URLSearchParams();
 	if (projectId) query.set('project_id', projectId);
 	for (const [key, value] of Object.entries(filters)) {
-		if (value?.trim()) query.set(key, value.trim());
+		if (value === true) query.set(key, 'true');
+		else if (typeof value === 'string' && value.trim()) query.set(key, value.trim());
 	}
 	return query;
 }

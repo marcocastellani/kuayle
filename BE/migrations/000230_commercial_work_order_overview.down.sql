@@ -1,0 +1,4 @@
+DROP TRIGGER record_work_order_terms_change ON commercial_work_orders;
+DROP FUNCTION record_work_order_terms_change();
+DROP TABLE commercial_work_order_changes;
+DROP TABLE commercial_work_order_documents;

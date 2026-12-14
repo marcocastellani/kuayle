@@ -1,9 +1,16 @@
 import { api } from './client';
+import type { WorkOrderListQuery } from './work-orders';
 import type { NotificationEvents, NotificationSound } from '$lib/features/notifications/notification-policy';
 
 export type IssuesGroupByPreference = 'status' | 'priority' | 'assignee' | 'project' | 'none';
 
+export interface WorkOrderListPreferences extends WorkOrderListQuery {
+	columns: string[];
+	group_by: 'none' | 'client';
+}
+
 export interface PreferencesData {
+	work_order_list?: WorkOrderListPreferences;
 	font_size: string;
 	pointer_cursors: boolean;
 	theme_mode: string;

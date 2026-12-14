@@ -42,3 +42,22 @@ terms use integer cents and minutes. A project can have one initial agreement.
 A shared document is served as a download only after checking access to every
 linked project. Restrictions from a removed team project still apply. Workspace transfer exports omit the commercial registry;
 instance database backups include it.
+
+## Commesse
+
+Open **Work orders** from **Projects** to see the workspace list, or from a
+project to see its own orders. A project can contain several work orders for
+different customers. Each has its own code, description, dates, terms and
+optional hours budget. An accepted offer can be linked to several orders.
+Leaving the code empty assigns a workspace-specific code for the current year.
+
+Open an order by its code. The overview shows the project lead and assigned
+Project or Account managers. The **Documents** tab distinguishes files shared
+through the accepted offer from files uploaded to this order. A shared file
+requires access to every project associated with the offer. An order
+attachment requires offer access to that order’s project. The server checks
+these permissions on each download.
+
+People with access to rates can see previous and updated commercial terms on
+the **Changes** tab. The order and its history use integer cents for money.
+No existing project agreements are copied into work orders.

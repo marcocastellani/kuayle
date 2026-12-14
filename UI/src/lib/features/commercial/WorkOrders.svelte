@@ -1,22 +1,28 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { commercialAccess } from '$lib/api/commercial';
+	import { getPreferences, updatePreferences, type WorkOrderListPreferences } from '$lib/api/preferences';
 	import { listProjects } from '$lib/api/projects';
-	import { listWorkOrders, type WorkOrder } from '$lib/api/work-orders';
+	import { listWorkOrders, workOrderQueryParams, type WorkOrder, type WorkOrderListQuery } from '$lib/api/work-orders';
 	import SidebarToggle from '$lib/components/layout/SidebarToggle.svelte';
 	import PageTitle from '$lib/components/shared/PageTitle.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
-	import { Label } from '$lib/components/ui/label';
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
+	import * as Collapsible from '$lib/components/ui/collapsible';
 	import * as Pagination from '$lib/components/ui/pagination';
 	import { m, getLocale } from '$lib/features/i18n/messages';
 	import type { Project } from '$lib/types/project';
 	import ProjectBudgetPanel from './ProjectBudgetPanel.svelte';
 	import WorkOrderBudgetDialog from './WorkOrderBudgetDialog.svelte';
 	import WorkOrderForm from './WorkOrderForm.svelte';
+	import WorkOrderFilters from './WorkOrderFilters.svelte';
+	import WorkOrderTotals from './WorkOrderTotals.svelte';
+	import { formatBudgetHours } from './work-order-budget-format';
+	import { groupWorkOrders, readWorkOrderFilters, workOrderBillingLabels, workOrderFilterKeys, workOrderTotals, workOrderColumns, workOrderColumnLabel, type WorkOrderColumn, type WorkOrderGroupBy } from './work-order-list';
 	import WorkOrderLifecycle from './WorkOrderLifecycle.svelte';
 	import { workOrderStatusLabel } from './work-order-status';
 
@@ -30,13 +36,34 @@
 	let accessError = $state('');
 	const perPage = 25;
 	const initialQuery = untrack(() => page.url.searchParams);
-	let clientQuery = $state(initialQuery.get('client') ?? '');
-	let orderQuery = $state(initialQuery.get('q') ?? '');
+	let filters = $state<WorkOrderListQuery>(readWorkOrderFilters(initialQuery));
+	let groupBy = $state<WorkOrderGroupBy>(initialQuery.get('group') === 'client' ? 'client' : 'none');
+	let collapsedClients = $state(new Set<string>());
+	let selectedColumns = $state<WorkOrderColumn[]>([...workOrderColumns]);
+	let preferenceTimer: ReturnType<typeof setTimeout>;
+	let preferenceWrites: Promise<unknown> = Promise.resolve();
+	let initialPreferencesReady = false;
+	let interacted = false;
+	let canReadAmount = $state(false);
+	let billingStatuses = $state<string[]>([]);
+	const permittedColumns = $derived(workOrderColumns.filter((column) =>
+		(column !== 'amount' || canReadAmount) && (column !== 'billing' || billingStatuses.length > 0)
+	));
+	const visibleColumns = $derived(new Set(selectedColumns.filter((column) => permittedColumns.includes(column))));
+	let capabilitiesReady = $state(false);
+	const activeFilters = $derived({
+		...filters,
+		sort: filters.sort === 'amount_desc' && !canReadAmount ? undefined : filters.sort,
+		billing_status: billingStatuses.includes(filters.billing_status ?? '') ? filters.billing_status : undefined
+	});
 	let pageNumber = $state(Math.max(1, Number.parseInt(initialQuery.get('page') ?? '1', 10) || 1));
 	let refreshRows = $state(0);
 	const pageCount = $derived(Math.max(1, Math.ceil(orders.length / perPage)));
 	const selectedPage = $derived(Math.min(pageNumber, pageCount));
 	const visibleOrders = $derived(orders.slice((selectedPage - 1) * perPage, selectedPage * perPage));
+	const totals = $derived(workOrderTotals(orders));
+	const groups = $derived(groupWorkOrders(orders));
+	const visibleGroups = $derived([...groupWorkOrders(visibleOrders).values()]);
 	let refresh = $state(0);
 	let budgetRevision = $state(0);
 	let form = $state<{ projectId: string; orderId?: string }>();
@@ -53,13 +80,30 @@
 		void refresh;
 		let current = true;
 		canCreate = false;
+		canReadAmount = false;
+		billingStatuses = [];
+		capabilitiesReady = false;
 		Promise.all([
 			listProjects(workspace).catch(() => [] as Project[]),
-			scope ? commercialAccess(workspace, scope).catch(() => null) : null
-		]).then(([visibleProjects, access]) => {
+			commercialAccess(workspace, scope).catch(() => null),
+			listWorkOrders(workspace, scope).catch(() => [] as WorkOrder[]),
+			initialPreferencesReady ? undefined : getPreferences().catch(() => undefined)
+		]).then(([visibleProjects, access, visibleOrders, preferences]) => {
 			if (!current) return;
 			projects = visibleProjects;
-			canCreate = !!access?.rates_write;
+			canCreate = !!scope && !!access?.rates_write;
+			canReadAmount = !!access?.rates_read || (visibleOrders ?? []).some((order) => order.amount_cents != null);
+			billingStatuses = [...new Set((visibleOrders ?? []).flatMap((order) => order.billing_status ? [order.billing_status] : []))].sort();
+			initialPreferencesReady = true;
+			const saved = preferences?.work_order_list;
+			if (saved && !interacted) {
+				const { columns, group_by, ...savedFilters } = saved;
+				selectedColumns = workOrderColumns.filter((column) => columns.includes(column));
+				if (!workOrderFilterKeys.some((key) => initialQuery.has(key))) filters = savedFilters;
+				if (!initialQuery.has('group')) groupBy = group_by;
+			}
+
+			capabilitiesReady = true;
 		});
 		return () => {
 			current = false;
@@ -69,14 +113,21 @@
 	$effect(() => {
 		const workspace = slug;
 		const scope = projectId;
-		const filters = { client: clientQuery, q: orderQuery };
+		if (!capabilitiesReady) return;
+		const query = activeFilters;
 		void refresh;
 		void refreshRows;
 		let current = true;
 		loading = true;
 		loadError = '';
+		if (query.from && query.to && query.from > query.to) {
+			orders = [];
+			loading = false;
+			loadError = m['work_orders.invalid_period']();
+			return;
+		}
 		const delay = setTimeout(() => {
-			listWorkOrders(workspace, scope, filters)
+			listWorkOrders(workspace, scope, query)
 				.then((items) => {
 					if (current) orders = items ?? [];
 				})
@@ -88,7 +139,7 @@
 				.finally(() => {
 					if (current) loading = false;
 				});
-		}, filters.client || filters.q ? 180 : 0);
+		}, query.client || query.q ? 180 : 0);
 		return () => {
 			current = false;
 			clearTimeout(delay);
@@ -97,18 +148,54 @@
 
 	function rememberPosition() {
 		const url = new URL(page.url.href);
-		for (const [key, value] of Object.entries({ client: clientQuery, q: orderQuery, page: pageNumber > 1 ? String(pageNumber) : '' })) {
+		const params = workOrderQueryParams('', activeFilters);
+		for (const key of workOrderFilterKeys) {
+			const value = params.get(key);
 			if (value) url.searchParams.set(key, value);
 			else url.searchParams.delete(key);
 		}
+		if (pageNumber > 1) url.searchParams.set('page', String(pageNumber));
+		else url.searchParams.delete('page');
+		if (groupBy === 'client') url.searchParams.set('group', groupBy);
+		else url.searchParams.delete('group');
 		replaceState(url, page.state);
 	}
 
-	function updateSearch(key: 'client' | 'q', value: string) {
-		if (key === 'client') clientQuery = value;
-		else orderQuery = value;
+	function saveListPreferences() {
+		interacted = true;
+		if (activeFilters.from && activeFilters.to && activeFilters.from > activeFilters.to) return;
+		const value: WorkOrderListPreferences = { ...activeFilters, columns: [...selectedColumns], group_by: groupBy };
+		clearTimeout(preferenceTimer);
+		preferenceTimer = setTimeout(() => {
+			preferenceWrites = preferenceWrites
+				.catch(() => {})
+				.then(() => updatePreferences({ work_order_list: value }))
+				.catch(() => { accessError = m['commercial.save_error'](); });
+		}, 250);
+	}
+
+	function setColumn(column: WorkOrderColumn, checked: boolean) {
+		selectedColumns = checked ? [...new Set([...selectedColumns, column])] : selectedColumns.filter((item) => item !== column);
+		saveListPreferences();
+	}
+
+	function updateFilters(fields: WorkOrderListQuery) {
+		filters = { ...filters, ...fields };
 		pageNumber = 1;
 		rememberPosition();
+		saveListPreferences();
+	}
+
+	function updateGrouping(group: WorkOrderGroupBy) {
+		groupBy = group;
+		rememberPosition();
+	}
+
+	function setClientExpanded(id: string, expanded: boolean) {
+		const next = new Set(collapsedClients);
+		if (expanded) next.delete(id);
+		else next.add(id);
+		collapsedClients = next;
 	}
 
 	function turnPage(value: number) {
@@ -137,7 +224,7 @@
 			? orders.map((existing) => (existing.id === order.id ? order : existing))
 			: [...orders, order];
 		closeEditor();
-		if (clientQuery || orderQuery) refreshRows += 1;
+		if (workOrderQueryParams('', activeFilters).size) refreshRows += 1;
 	}
 
 	function deleteOrder(orderId: string) {
@@ -178,27 +265,29 @@
 		{#if accessError}
 			<p role="alert" class="py-3 text-sm text-destructive">{accessError}</p>
 		{/if}
-		<div class="mobile-touch-targets grid gap-3 border-b py-3 sm:grid-cols-2">
-			<div class="grid gap-1.5">
-				<Label for="work-orders-search-client">{m['work_orders.search_client']()}</Label>
-				<Input
-					id="work-orders-search-client"
-					type="search"
-					maxlength={100}
-					value={clientQuery}
-					oninput={(event) => updateSearch('client', event.currentTarget.value)}
-				/>
-			</div>
-			<div class="grid gap-1.5">
-				<Label for="work-orders-search-order">{m['work_orders.search_order']()}</Label>
-				<Input
-					id="work-orders-search-order"
-					type="search"
-					maxlength={100}
-					value={orderQuery}
-					oninput={(event) => updateSearch('q', event.currentTarget.value)}
-				/>
-			</div>
+		<WorkOrderFilters
+			query={activeFilters}
+			{groupBy}
+			{canReadAmount}
+			{billingStatuses}
+			onQuery={updateFilters}
+			onGroup={updateGrouping}
+		/>
+		<div class="flex justify-end pt-2">
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button {...props} variant="outline" size="sm">{m['work_orders.columns']()}</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end">
+					{#each permittedColumns as column (column)}
+						<DropdownMenu.CheckboxItem checked={visibleColumns.has(column)} onCheckedChange={(checked) => setColumn(column, checked)}>
+							{workOrderColumnLabel(column)}
+						</DropdownMenu.CheckboxItem>
+					{/each}
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
 		</div>
 		{#if projectId && !loadError}
 			<div class="pt-3"><ProjectBudgetPanel {slug} project={projectId} revision={budgetRevision} /></div>
@@ -215,60 +304,30 @@
 		{:else if orders.length === 0}
 			<p class="py-3 text-sm text-muted-foreground">{m['work_orders.empty']()}</p>
 		{:else}
-			<ul class="divide-y">
-				{#each visibleOrders as order (order.id)}
-					<li class="flex flex-wrap items-start justify-between gap-3 py-3 sm:flex-nowrap">
-						<div class="min-w-0 flex-1 space-y-1">
-							<div class="flex flex-wrap items-center gap-2">
-								<span class="text-sm font-medium break-all">{order.code}</span>
-								<Badge variant="outline">{workOrderStatusLabel(order.status)}</Badge>
-							</div>
-							<p class="text-sm break-words">{order.description}</p>
-							<p class="text-xs text-muted-foreground break-words">{order.client_name}</p>
-							{#if !projectId && projectNames.has(order.project_id)}
-								<a
-									href="/{slug}/projects/work-orders?project={order.project_id}"
-									class="text-xs text-muted-foreground hover:underline"
-								>
-									{projectNames.get(order.project_id)}
-								</a>
-							{/if}
-						</div>
-						<div class="flex shrink-0 flex-wrap items-center gap-2 mobile-touch-targets">
-							{#if order.amount_cents !== undefined}
-								<div class="text-right text-xs text-muted-foreground">
-									<div>{order.model === 'fixed' ? m['commercial.fixed']() : m['commercial.hourly']()}</div>
-									<div>{currency.format(order.amount_cents / 100)}</div>
-								</div>
-							{/if}
-							<WorkOrderLifecycle
-								{slug}
-								{order}
-								onUpdated={saveOrder}
-								onDeleted={deleteOrder}
-								onLostAccess={refreshAccess}
-							/>
-							<WorkOrderBudgetDialog
-								{slug}
-								order={order.id}
-								code={order.code}
-								onUpdate={(minutes) => {
-									orders = orders.map((existing) => existing.id === order.id ? { ...existing, budget_minutes: minutes } : existing);
-									budgetRevision += 1;
-								}}
-							/>
-							{#if order.can_edit}
-								<Button
-									variant="outline"
-									size="sm"
-									aria-label={m['work_orders.edit_order']({ code: order.code })}
-									onclick={(event) => openEditor(event, order.project_id, order.id)}
-								>{m['common.edit']()}</Button>
-							{/if}
-						</div>
-					</li>
+			<div class="border-b py-3" role="status"><WorkOrderTotals {...totals} /></div>
+			{#if groupBy === 'client'}
+				{#each visibleGroups as group (group.id)}
+					{@const customerTotals = workOrderTotals(groups.get(group.id)?.rows ?? [])}
+					<Collapsible.Root
+						open={!collapsedClients.has(group.id)}
+						onOpenChange={(open) => setClientExpanded(group.id, open)}
+						class="border-b"
+					>
+						<Collapsible.Trigger>
+							{#snippet child({ props })}
+								<Button {...props} variant="plain" class="flex w-full flex-wrap items-center gap-2 py-3 text-left">
+									<ChevronDown aria-hidden="true" size={16} class={collapsedClients.has(group.id) ? '-rotate-90' : ''} />
+									<span class="text-sm font-medium">{group.name}</span>
+									<WorkOrderTotals {...customerTotals} />
+								</Button>
+							{/snippet}
+						</Collapsible.Trigger>
+						<Collapsible.Content>{@render orderRows(group.rows)}</Collapsible.Content>
+					</Collapsible.Root>
 				{/each}
-			</ul>
+			{:else}
+				{@render orderRows(visibleOrders)}
+			{/if}
 			{#if pageCount > 1}
 				<Pagination.Root
 					count={orders.length}
@@ -307,3 +366,70 @@
 		onLostAccess={refreshAccess}
 	/>
 {/if}
+
+{#snippet orderRows(rows: WorkOrder[])}
+<ul class="divide-y" aria-label={m['work_orders.title']()}>
+	{#each rows as order (order.id)}
+		<li class="flex flex-wrap items-start justify-between gap-3 py-3 sm:flex-nowrap">
+			<div class="min-w-0 flex-1 space-y-1">
+				<div class="flex flex-wrap items-center gap-2">
+					<a
+						href={'/' + slug + '/projects/work-orders/' + order.id + page.url.search}
+						class="text-sm font-medium break-all hover:underline"
+					>{order.code}</a>
+					<Badge variant="outline">{workOrderStatusLabel(order.status)}</Badge>
+				</div>
+				{#if visibleColumns.has('description')}<p class="text-sm break-words">{order.description}</p>{/if}
+				<p class="text-xs text-muted-foreground break-words">{order.client_name || m['work_orders.internal']()}</p>
+				{#if visibleColumns.has('due_on') && order.due_on}
+					<p class="text-xs text-muted-foreground">{m['issue.due_date']()} · {order.due_on}</p>
+				{/if}
+				{#if visibleColumns.has('available') && order.available_minutes != null}
+					<p class="text-xs text-muted-foreground">{m['work_orders.available']()} · {formatBudgetHours(order.available_minutes)}</p>
+				{/if}
+				{#if visibleColumns.has('billing') && order.billing_status}
+					<p class="text-xs text-muted-foreground">{m['work_orders.billing']()} · {workOrderBillingLabels(order.billing_status)}</p>
+				{/if}
+				{#if visibleColumns.has('project') && !projectId && projectNames.has(order.project_id)}
+					<a
+						href="/{slug}/projects/work-orders?project={order.project_id}"
+						class="text-xs text-muted-foreground hover:underline"
+					>
+						{projectNames.get(order.project_id)}
+					</a>
+				{/if}
+			</div>
+			<div class="flex shrink-0 flex-wrap items-center gap-2 mobile-touch-targets">
+				<div class="text-right text-xs text-muted-foreground">
+					{#if visibleColumns.has('model')}<div>{order.model === 'fixed' ? m['commercial.fixed']() : m['commercial.hourly']()}</div>{/if}
+					{#if visibleColumns.has('amount') && order.amount_cents != null}<div>{currency.format(order.amount_cents / 100)}</div>{/if}
+				</div>
+				<WorkOrderLifecycle
+					{slug}
+					{order}
+					onUpdated={saveOrder}
+					onDeleted={deleteOrder}
+					onLostAccess={refreshAccess}
+				/>
+				<WorkOrderBudgetDialog
+					{slug}
+					order={order.id}
+					code={order.code}
+					onUpdate={(minutes) => {
+						orders = orders.map((existing) => existing.id === order.id ? { ...existing, budget_minutes: minutes } : existing);
+						budgetRevision += 1;
+					}}
+				/>
+				{#if order.can_edit}
+					<Button
+						variant="outline"
+						size="sm"
+						aria-label={m['work_orders.edit_order']({ code: order.code })}
+						onclick={(event) => openEditor(event, order.project_id, order.id)}
+					>{m['common.edit']()}</Button>
+				{/if}
+			</div>
+		</li>
+	{/each}
+</ul>
+{/snippet}

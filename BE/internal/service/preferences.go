@@ -155,6 +155,12 @@ func (s *PreferencesService) Update(ctx context.Context, userID uuid.UUID, req d
 		prefs.Timezone = timezone
 	}
 
+	if req.WorkOrderList != nil && !validWorkOrderListPreferences(*req.WorkOrderList) {
+		return nil, fmt.Errorf("%w: invalid work_order_list", ErrInvalidPreferences)
+	}
+	// A nil value leaves the persisted list configuration unchanged, including
+	// when another request updates it between Get and Upsert.
+	prefs.WorkOrderList = req.WorkOrderList
 	if err := s.prefsRepo.Upsert(ctx, prefs); err != nil {
 		return nil, err
 	}

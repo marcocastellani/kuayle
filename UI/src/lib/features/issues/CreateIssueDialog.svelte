@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { Input } from '$lib/components/ui/input/index.js';
+	import { activeWorkOrderOptions } from '$lib/api/card-work-order';
+	import { commercialAccess } from '$lib/api/commercial';
+	import SelectField from '$lib/components/shared/SelectField.svelte';
 	import { untrack } from 'svelte';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
@@ -93,6 +96,7 @@
 			priority: IssuePriority;
 			team_id: string;
 			project_id?: string;
+			work_order_id?: string;
 			assignee_id?: string;
 			assignee_ids?: string[];
 			label_ids?: string[];
@@ -108,6 +112,28 @@
 	let priority = $state<IssuePriority>(0);
 	let teamId = $state('');
 	let projectId = $state<string | null>(null);
+	let selectedOrder = $state('none');
+	let orderProject = $state('');
+	let activeOrders = $state<{value: string; label: string}[]>([]);
+	$effect(() => {
+		const workspace = slug;
+		const project = projectId;
+		if (!open || !workspace || !project) return;
+		let current = true;
+		selectedOrder = 'none';
+		orderProject = '';
+		activeOrders = [];
+		void commercialAccess(workspace, project).then(async (access) => {
+			if (!current || !access.work_assign) return;
+			const orders = await activeWorkOrderOptions(workspace, project);
+			if (current) {
+				orderProject = project;
+				activeOrders = orders;
+			}
+		}).catch(() => {});
+		return () => { current = false; };
+	});
+
 	let assigneeIds = $state<string[]>([]);
 	let labelIds = $state<string[]>([]);
 	let dueDate = $state<string | null>(null);
@@ -268,6 +294,7 @@
 			priority,
 			team_id: teamId,
 			project_id: projectId || undefined,
+			work_order_id: projectId === orderProject && selectedOrder !== 'none' ? selectedOrder : undefined,
 			assignee_ids: assigneeIds.length > 0 ? assigneeIds : undefined,
 			label_ids: labelIds.length > 0 ? labelIds : undefined,
 			parent_id: parentIssue?.id,
@@ -608,6 +635,14 @@
 					</Button>
 				{/snippet}
 			</ProjectSelector>
+
+			{#if projectId === orderProject && activeOrders.length}
+				<SelectField
+					aria-label={m['card_work_order.label']()}
+					bind:value={selectedOrder}
+					options={[{ value: 'none', label: m['card_work_order.none']() }, ...activeOrders]}
+				/>
+			{/if}
 
 			<!-- Assignees -->
 			<AssigneeSelector

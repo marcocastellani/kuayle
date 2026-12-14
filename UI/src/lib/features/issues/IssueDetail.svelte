@@ -22,6 +22,11 @@
 	import type { WorkspaceMember } from '$lib/types/workspace';
 	import { mentionInteractivity } from '$lib/components/shared/mention/mention-interactivity.action';
 	import HistoryAssignees from './HistoryAssignees.svelte';
+	import { getCurrentWorkspace } from '$lib/features/workspaces/current-workspace.svelte';
+	import { hasPermission } from '$lib/security/permissions';
+	import type { Role } from '$lib/security/roles';
+	import CardWorkOrder from './CardWorkOrder.svelte';
+	import IssueTimeEntries from './IssueTimeEntries.svelte';
 	import IssueVersionHistory from './IssueVersionHistory.svelte';
 	import Avatar from '$lib/components/shared/Avatar.svelte';
 
@@ -31,6 +36,10 @@
 		onclose
 	}: { issue: Issue; slug: string; onclose: () => void } = $props();
 
+	const currentWorkspace = getCurrentWorkspace();
+	const canUpdateIssue = $derived(
+		hasPermission((currentWorkspace?.membership?.workspace.current_user_role ?? 'guest') as Role, 'issue:update')
+	);
 	let comments = $state<Comment[]>([]);
 	let history = $state<IssueHistory[]>([]);
 	let newComment = $state('');
@@ -213,6 +222,14 @@
 					</PrioritySelector>
 				</div>
 			</div>
+
+			{#if issue.project_id}
+				{#key issue.id}<div class="mt-4"><CardWorkOrder {slug} issueId={issue.id} projectId={issue.project_id} /></div>{/key}
+			{/if}
+
+			{#if canUpdateIssue}
+				{#key issue.id}<div class="mt-4"><IssueTimeEntries {slug} issueId={issue.id} /></div>{/key}
+			{/if}
 
 			<div class="mt-5"><IssueVersionHistory {slug} identifier={issue.identifier} {members} /></div>
 

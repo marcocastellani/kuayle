@@ -370,8 +370,8 @@ func (r *ClientRepository) CommercialAccess(ctx context.Context, ws, project uui
 		return nil, err
 	}
 	defer tx.Rollback()
-	result := make(map[string]bool, 6)
-	for _, permission := range []string{"clients:read", "clients:write", "offers:read", "offers:write", "rates:read", "rates:write"} {
+	result := make(map[string]bool, 7)
+	for _, permission := range []string{"clients:read", "clients:write", "offers:read", "offers:write", "rates:read", "rates:write", domain.PermWorkOrderAssign} {
 		allowed, err := managementAllows(ctx, tx, ws, project, permission)
 		if err != nil {
 			return nil, err

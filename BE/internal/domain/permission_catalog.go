@@ -77,6 +77,7 @@ var PermissionGroups = []PermissionGroup{
 // "member" is derived from the effective built-in role, never assigned.
 var managementProfiles = map[string][]string{
 	"work:read":               {"member", "pm", "account", "backoffice", "direction"},
+	PermWorkOrderAssign:       {"pm", "account", "direction"},
 	PermWorkOrderManageStatus: {"pm", "account", "commercial", "direction"},
 	"budget:read":             {"member", "pm", "account", "backoffice", "direction"},
 	"budget:write":            {"pm", "direction"},

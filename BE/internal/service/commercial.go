@@ -14,7 +14,11 @@ var ErrInvalidCommercial = errors.New("invalid commercial details")
 
 type CommercialStore interface {
 	CommercialBudgetStore
+	CommercialTimeStore
 	ListWorkOrders(context.Context, uuid.UUID, uuid.UUID) ([]domain.WorkOrder, error)
+	GetWorkOrderOverview(context.Context, uuid.UUID, uuid.UUID) (domain.WorkOrderOverview, error)
+	AddWorkOrderDocument(context.Context, uuid.UUID, uuid.UUID, domain.CommercialDocument) (domain.WorkOrderAttachment, error)
+	GetWorkOrderDocument(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (domain.CommercialDocument, error)
 	GetWorkOrder(context.Context, uuid.UUID, uuid.UUID) (domain.WorkOrder, error)
 	CreateWorkOrder(context.Context, uuid.UUID, domain.WorkOrder) (domain.WorkOrder, error)
 	UpdateWorkOrder(context.Context, uuid.UUID, uuid.UUID, func(*domain.WorkOrder) error) (domain.WorkOrder, error)

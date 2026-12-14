@@ -79,6 +79,7 @@ func toPreferencesResponse(prefs *domain.UserPreferences) dto.UserPreferencesRes
 		WorkflowEditorPanelOpen:   prefs.WorkflowEditorPanelOpen,
 		NotificationSound:         prefs.NotificationSound,
 		NotificationEvents:        map[string]bool(prefs.NotificationEvents.Complete()),
+		WorkOrderList:             prefs.WorkOrderList,
 		Timezone:                  prefs.Timezone,
 	}
 }

@@ -105,3 +105,19 @@ func (s *CommercialService) ListFilteredWorkOrders(ctx context.Context, ws, proj
 	}
 	return filtered, nil
 }
+
+func validWorkOrderListPreferences(prefs domain.WorkOrderListPreferences) bool {
+	columns := []string{"description", "project", "model", "due_on", "amount", "available", "billing"}
+	if (prefs.GroupBy != "" && prefs.GroupBy != "none" && prefs.GroupBy != "client") ||
+		!validWorkOrderListQuery(prefs.WorkOrderListQuery) || len(prefs.Columns) > len(columns) {
+		return false
+	}
+	seen := map[string]bool{}
+	for _, column := range prefs.Columns {
+		if seen[column] || !slices.Contains(columns, column) {
+			return false
+		}
+		seen[column] = true
+	}
+	return true
+}
